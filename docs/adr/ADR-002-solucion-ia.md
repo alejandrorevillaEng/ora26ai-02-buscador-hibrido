@@ -1,0 +1,49 @@
+# ADR-002 · Solución de IA: embeddings, búsqueda híbrida y fusión
+
+Estado: propuesta (2026-12-08) · Autor: E048 · Revisor: E054 · Tema: T10 · Fase: F4
+
+## Contexto
+
+El catálogo contiene 80.000 productos y el buscador debe resolver coincidencias exactas, erratas, sinónimos y consultas vagas. La solución combina Oracle Text y búsqueda vectorial en Oracle AI Database 26ai Free. Debe devolver 10 productos, respetar talla y stock, y alcanzar recall@10 >= 90 % con menos de un 5 % de búsquedas sin resultados.
+
+## Opciones
+
+1. Vectorizar solo el nombre, usar embeddings de 300 dimensiones, índice HNSW y fusionar con pesos manuales.
+2. **Vectorizar nombre y descripción concatenados, usar embeddings multilingües de 384 dimensiones, índice HNSW y RRF con peso igual.**
+3. Mantener vectores separados para nombre y descripción, usar IVF y fusionar fuera de Oracle.
+
+## Decisión
+
+**Opción 2.**
+
+- El texto del producto será `nombre || ' ' || descripcion`.
+- Se usará `paraphrase-multilingual-MiniLM-L12-v2`, con salida de 384 dimensiones y tipo `FLOAT32`, compatible con `PRODUCTOS_VEC (VECTOR(384, FLOAT32))`.
+- La pregunta se vectorizará con el mismo modelo.
+- La búsqueda léxica usará Oracle Text `CONTEXT` y `fuzzy`; ambas ramas producirán como máximo 50 candidatos.
+- La fusión se hará en Oracle con Reciprocal Rank Fusion equilibrado:
+  `SUM(1 / (60 + puesto))`.
+- La columna de origen indicará `lexico`, `semantico` o `ambos` según la pertenencia de cada producto a las listas.
+- Los filtros de talla y `stock > 0` se aplicarán en la misma consulta, después de la fusión en el caso normal. Si un filtro es muy selectivo, se usará sobrecaptura y se evaluará la alternativa de filtrar antes de la rama vectorial.
+- Se devolverán los 10 primeros resultados y se registrará si la búsqueda quedó sin resultados.
+
+## Por qué no las otras
+
+- Solo el nombre pierde contexto en consultas vagas; 300 dimensiones no encajan con el modelo de datos previsto.
+- Dos vectores e IVF aumentan el almacenamiento, el ajuste y la complejidad operativa sin una necesidad demostrada.
+- La fusión fuera de Oracle añade tráfico y hace más difícil medir el plan completo y garantizar los filtros de compra.
+
+## Consecuencias
+
+- + La descripción aporta contexto semántico para sinónimos y búsquedas vagas.
+- + HNSW y 384 dimensiones mantienen el diseño previsto y permiten medir recall y latencia de forma reproducible.
+- + RRF no necesita calibrar escalas incompatibles entre Oracle Text y distancia vectorial.
+- - Los embeddings requieren generar y almacenar unos 123 MB más el índice HNSW.
+- - La sobrecaptura para filtros selectivos puede aumentar el coste de algunas consultas.
+- - La calidad final y el comportamiento de los filtros deben validarse con las 200 consultas de prueba.
+
+## Cómo se comprueba
+
+- F4 comparará solo léxica, solo semántica e híbrida sobre las 200 consultas.
+- Se medirán recall@10, porcentaje sin resultados, origen de cada resultado y CA6.
+- F4/F5 compararán filtros posteriores con la estrategia de sobrecaptura en casos normales, límite y trampa.
+- `aceptacion.sh` comprobará CA1, CA2, CA4 y CA6.
