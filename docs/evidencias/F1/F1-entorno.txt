@@ -1,0 +1,56 @@
+== EVIDENCIA proyecto=02 alumno=E054 hora=2026-12-08T19:44:51Z origen=F1-entorno
+== EVIDENCIA contenedor=ab26adbcf750 pdb=IAPDB dbid=177146872 arranque=2026-12-08T18:48:00 scn=3121480
+
+## 1. docker ps
+CONTAINER ID   NAMES      STATUS                    PORTS
+ab26adbcf750   oraia-02   Up 56 minutes (healthy)   0.0.0.0:1502->1521/tcp, [::]:1502->1521/tcp
+imagen=container-registry.oracle.com/database/free@sha256:f988b0c04c4c386cd306a2a914c0d7a9702d83acc31b064a28ad8eb6278a8fba
+volumen=oraia-02-data -> /var/lib/docker/volumes/oraia-02-data/_data
+
+## 2. SHOW PDBS
+
+    CON_ID CON_NAME			  OPEN MODE  RESTRICTED
+---------- ------------------------------ ---------- ----------
+	 2 PDB$SEED			  READ ONLY  NO
+	 3 FREEPDB1			  READ WRITE NO
+	 4 IAPDB			  READ WRITE NO
+## 3. lsnrctl status (resumen)
+Alias                     LISTENER
+Version                   TNSLSNR for Linux: Version 23.26.3.0.0 - Production
+Start Date                08-DEC-2026 18:47:59
+Uptime                    0 days 0 hr. 56 min. 52 sec
+Listening Endpoints Summary...
+  (DESCRIPTION=(ADDRESS=(PROTOCOL=tcp)(HOST=0.0.0.0)(PORT=1521)))
+  (DESCRIPTION=(ADDRESS=(PROTOCOL=ipc)(KEY=EXTPROC1521)))
+Service "FREE" has 1 instance(s).
+Service "freepdb1" has 1 instance(s).
+Service "iapdb" has 1 instance(s).
+The command completed successfully
+
+## 4. verificar.sh
+PASS  contenedor oraia-02 en marcha (true)
+PASS  PDB IAPDB abierta (READWRITE)
+PASS  PDB IAPDB con estado guardado (OPEN)
+PASS  servicio iapdb en el listener (1)
+PASS  iaadmin conecta a IAPDB por el servicio (IAPDB)
+== Entorno OK
+
+## 5. GitHub
+repo=alejandrorevillaEng/ora26ai-02-buscador-hibrido visibilidad=PUBLIC rama=main
+main protegida: aprobaciones=1 admins=true force_push=false borrado=false
+colaboradores: alejandrorevillaEng, navarro807
+hito: H1 - Diseno
+hito: H2 - F1-F4
+hito: H3 - F5-F8
+hito: H4 - F9, v1.0, informe y video
+#11 Aceptacion | alejandrorevillaEng,navarro807 | H4 - F9, v1.0, informe y video
+#10 F9 - Restauracion en limpio | navarro807 | H4 - F9, v1.0, informe y video
+#9 F8 - Continuidad | alejandrorevillaEng | H3 - F5-F8
+#8 F7 - Seguridad y RGPD | alejandrorevillaEng | H3 - F5-F8
+#7 F6 - Concurrencia | alejandrorevillaEng | H3 - F5-F8
+#6 F5 - Rendimiento | navarro807 | H3 - F5-F8
+#5 F4 - Busqueda hibrida y calidad | navarro807 | H2 - F1-F4
+#4 F3 - Organizacion fisica y operacion | alejandrorevillaEng | H2 - F1-F4
+#3 F2 - Datos | navarro807 | H2 - F1-F4
+#2 F1 - Entorno | alejandrorevillaEng | H2 - F1-F4
+#1 Diseno | alejandrorevillaEng,navarro807 | H1 - Diseno

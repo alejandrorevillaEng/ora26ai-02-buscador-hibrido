@@ -1,0 +1,13 @@
+# Secretos: nunca al repositorio
+config/.env
+*.env
+!config/.env.example
+
+# Prohibido por la política de IA de la asignatura (D2)
+.claude/
+CLAUDE.md
+AGENTS.md
+.cursor/
+
+# Generado por desplegar.sh a partir de config/.env
+login.sql
