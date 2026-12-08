@@ -59,12 +59,12 @@ flowchart LR
   P --> E["Embedding de la pregunta"] --> S["Semántica · HNSW<br/>VECTOR_DISTANCE coseno · top-50"]
   L --> F["Fusión RRF<br/>Σ 1/(60 + puesto)"]
   S --> F
-  F --> X["Filtros<br/>talla pedida y stock > 0"]
+  F --> X["Filtros en la misma consulta<br/>talla y stock > 0<br/>sobrecaptura si son selectivos"]
   X --> R["Top-10 + origen<br/>(léxico, semántico o ambos)"]
   R --> H["Historial<br/>(marca sin resultados)"]
 ```
 
-El detalle (qué se vectoriza, el modelo de embeddings y si se filtra antes o después) lo decide **ADR-002 (B)**.
+El detalle (nombre + descripción, MiniLM multilingüe de 384 dimensiones y filtros adaptativos) lo decide **ADR-002 (B)**; el ajuste de índices, estadísticas y `TARGET ACCURACY` lo concreta **ADR-003 (B)**.
 
 ## Mapa del proceso
 
@@ -121,9 +121,10 @@ El detalle (qué se vectoriza, el modelo de embeddings y si se filtra antes o de
 | Límite | Capacidad | Mes en que se agota | Comentario |
 |---|---|---|---|
 | **Vector Pool** (`VECTOR_MEMORY_SIZE` 256M) | El HNSW ocupa ~1,3 veces los vectores: ~160 MB hoy, +3,5 MB/mes | **unos 27 meses** | **Es el primer límite.** Las alertas de espacio no lo ven, así que `salud.sql` lo vigila en el apartado 8. Antes de agotarlo: subir el pool (hasta donde lo permitan los 2 GB de RAM) o bajar la dimensión del vector (ADR-002) |
-| Solución < 1 GB (caso) | ~400 MB estable, +4,4 MB/mes | unos 135 meses (11 años) | Holgado gracias a la purga del historial |
-| `BRISA_IA` (máx. 600 MB) | ~150 MB, +3 MB/mes | unos 150 meses | La alerta del 80 % salta en el mes ~110 |
-| `BRISA_DATOS` (máx. 600 MB) | ~230 MB estable, +1 MB/mes | más de 30 años | |
+| Solución < 1 GB (caso) | ~400 MB estable, +4,4 MB/mes | no se puede superar | Los máximos suman 950 MB (ADR-001), así que antes se llenaría `BRISA_IA`. Holgado gracias a la purga del historial |
+| `BRISA_IA` (máx. 400 MB) | ~150 MB, +3 MB/mes | unos 83 meses (7 años) | **Segundo límite.** La alerta del 80 % salta en el mes ~57 |
+| `BRISA_DATOS` (máx. 400 MB) | ~230 MB estable, +1 MB/mes | unos 170 meses (14 años) | La alerta del 80 % salta en el mes ~90 |
+| `BRISA_IDX` (máx. 150 MB) | ~20 MB, +0,4 MB/mes | más de 25 años | |
 | 12 GB de Oracle Free | | no se alcanza a este ritmo | |
 
 **Conclusión para la dirección:** con este crecimiento, el disco no es el problema; lo es la **memoria del índice vectorial**. Con el pool actual hay margen para unos dos años. Pasado ese tiempo, o si el catálogo crece mucho más rápido, la edición Free (2 GB de RAM) se queda corta. Esto va como riesgo en el informe.
