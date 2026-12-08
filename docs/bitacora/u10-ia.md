@@ -61,3 +61,15 @@ Proyecto 02 · E054 · E048
 - **Propósito:** dejar escrita la ficha del caso, la trazabilidad de cada requisito con su decisión, tema, fase y evidencia, y la arquitectura con el mapa del proceso, a partir de las decisiones que tomó el alumno.
 - **Qué hace:** son documentos, no código. La matriz une cada cifra, RF y CA con su decisión y el ADR que la justifica, y deja la evidencia pendiente hasta su fase. La arquitectura muestra dónde vive cada cosa (tablespaces, esquemas y roles), el camino de una búsqueda (léxica + semántica → RRF → filtros) y qué entra y sale de cada fase.
 - **Evidencia de ejecución:** no aplica (documentos). Los diagramas Mermaid se ven renderizados en GitHub.
+
+## Entrada 5 · Diseño · ADR-002 y ADR-003
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-08
+- **Prompt (literal):**
+  > acepto las recomendaciones
+- **Código / acción recibida:** `docs/adr/ADR-002-solucion-ia.md`, `docs/adr/ADR-003-rendimiento.md`, y ajustes de `docs/matriz.md`, `docs/arquitectura.md` y esta bitácora.
+- **Dónde se usó:** Parte B, Diseño (hito H1, rama `diseno`).
+- **Propósito:** documentar las decisiones de IA y rendimiento aceptadas por el alumno antes de comenzar F2.
+- **Qué hace:** fija embeddings multilingües de 384 dimensiones sobre nombre y descripción, HNSW, RRF equilibrado con `k=60`, filtros adaptativos en la consulta híbrida, índices B-tree mínimos, estadísticas tras cambios relevantes y selección medida de `TARGET ACCURACY`.
+- **Evidencia de ejecución:** no aplica (documentos); el diff de la rama contiene los cambios.

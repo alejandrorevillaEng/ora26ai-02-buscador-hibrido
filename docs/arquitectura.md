@@ -59,12 +59,12 @@ flowchart LR
   P --> E["Embedding de la pregunta"] --> S["Semántica · HNSW<br/>VECTOR_DISTANCE coseno · top-50"]
   L --> F["Fusión RRF<br/>Σ 1/(60 + puesto)"]
   S --> F
-  F --> X["Filtros<br/>talla pedida y stock > 0"]
+  F --> X["Filtros en la misma consulta<br/>talla y stock > 0<br/>sobrecaptura si son selectivos"]
   X --> R["Top-10 + origen<br/>(léxico, semántico o ambos)"]
   R --> H["Historial<br/>(marca sin resultados)"]
 ```
 
-El detalle (qué se vectoriza, el modelo de embeddings y si se filtra antes o después) lo decide **ADR-002 (B)**.
+El detalle (nombre + descripción, MiniLM multilingüe de 384 dimensiones y filtros adaptativos) lo decide **ADR-002 (B)**; el ajuste de índices, estadísticas y `TARGET ACCURACY` lo concreta **ADR-003 (B)**.
 
 ## Mapa del proceso
 
