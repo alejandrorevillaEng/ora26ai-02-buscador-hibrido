@@ -24,9 +24,11 @@ También hay tres formas de acceder: el dueño de los objetos (solo despliegues)
 
 | Tablespace | Contenido | Tamaño inicial | Crecimiento | Máximo |
 |---|---|---|---|---|
-| `BRISA_DATOS` | Tablas de negocio e historial | 200 MB | AUTOEXTEND NEXT 50 MB | 600 MB |
-| `BRISA_IA` | Vectores, índice vectorial (segmentos en disco) y tablas de Oracle Text | 200 MB | AUTOEXTEND NEXT 50 MB | 600 MB |
-| `BRISA_IDX` | Índices B-tree | 100 MB | AUTOEXTEND NEXT 25 MB | 300 MB |
+| `BRISA_DATOS` | Tablas de negocio e historial | 200 MB | AUTOEXTEND NEXT 50 MB | 400 MB |
+| `BRISA_IA` | Vectores, índice vectorial (segmentos en disco) y tablas de Oracle Text | 200 MB | AUTOEXTEND NEXT 50 MB | 400 MB |
+| `BRISA_IDX` | Índices B-tree | 100 MB | AUTOEXTEND NEXT 25 MB | 150 MB |
+
+Los máximos suman **950 MB**, así que la propia base impide pasar del límite de 1 GB del caso, aunque fallen las alertas. Con la previsión de F3, el uso estable es de unos 230, 150 y 20 MB, con margen en los tres.
 
 | Cuenta | Función | Privilegios | Cuotas |
 |---|---|---|---|
@@ -43,7 +45,7 @@ También hay tres formas de acceder: el dueño de los objetos (solo despliegues)
 - \+ Cada tipo de dato tiene su límite: un fallo en la carga de vectores no llena el espacio del negocio.
 - \+ El mínimo privilegio sale de la estructura: nadie se conecta como dueño de los objetos.
 - \+ La previsión de capacidad se puede hacer por tablespace (en `arquitectura.md`, F3).
-- − Los máximos suman 1,5 GB: si todos se llenan, se superaría el límite de 1 GB. La alerta salta mucho antes, y la previsión de F3 dirá si hay que bajarlos.
+- − Con un máximo ajustado, un tablespace lleno da ORA-01653/ORA-01688 y la carga falla. Se acepta: antes salta la alerta del 80 %, y ampliar el máximo es una decisión consciente que hay que justificar frente al límite de 1 GB. (Revisión de E048 en el PR #13: la primera versión sumaba 1,5 GB.)
 - − 256 MB de Vector Pool salen de una SGA pequeña (2 GB de RAM en total). Se comprobará en F5 que no empeora la caché de bloques.
 - − Hay que dar privilegios a cada rol a mano (más trabajo en F7).
 
