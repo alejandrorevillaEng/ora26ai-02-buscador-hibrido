@@ -1,0 +1,92 @@
+== EVIDENCIA proyecto=02 alumno=E054 hora=2026-12-08T20:35:15Z origen=F3-operacion
+== EVIDENCIA contenedor=ab26adbcf750 pdb=IAPDB dbid=177146872 arranque=2026-12-08T20:33:58 scn=3137251
+
+## 1. Segunda ejecución de desplegar.sh (se puede repetir sin errores)
+== 1. Contenedor oraia-02
+Ya existe; me aseguro de que está arrancado
+== 2. Esperando a la base (máximo 15 min)
+== 3. PDB IAPDB
+IAPDB ya existía
+IAPDB: estado guardado (se abre sola al reiniciar)
+== 4. Vector Pool (256M)
+Ya configurado: 268435456 bytes
+== 5. Organización física y operación (F3)
+== 6. Prompt con el código E054
+== 7. Verificación
+PASS  contenedor oraia-02 en marcha (true)
+PASS  PDB IAPDB abierta (READWRITE)
+PASS  PDB IAPDB con estado guardado (OPEN)
+PASS  servicio iapdb en el listener (1)
+PASS  iaadmin conecta a IAPDB por el servicio (IAPDB)
+PASS  tablespaces BRISA_DATOS, BRISA_IA y BRISA_IDX (3)
+PASS  cuentas BRISA_OWNER, BRISA_APP y BRISA_OPS (3)
+PASS  BRISA_OWNER es solo de esquema (sin contraseña) (NONE)
+PASS  job de estadísticas activo (TRUE)
+PASS  alertas de espacio en los 3 tablespaces (3)
+PASS  Vector Pool configurado (VECTOR_MEMORY_SIZE > 0) (SI)
+== Entorno OK
+
+## 2. Ejecución manual del job de mantenimiento
+
+Session altered.
+
+
+JOB_NAME	 STATUS     INICIO		RUN_DURATION
+---------------- ---------- ------------------- ---------------------------------------------------------------------------
+J_ESTADISTICAS	 SUCCEEDED  2026-12-08 20:34:29 +000 00:00:01
+J_ESTADISTICAS	 SUCCEEDED  2026-12-08 20:35:02 +000 00:00:01
+
+## 3. BRISA_OWNER no puede iniciar sesión (cuenta solo de esquema)
+ORA-01017: invalid credential or not authorized; logon denied
+
+## 4. salud.sql
+== 1. Espacio por tablespace (uso sobre el máximo de autoextend)
+
+TABLESPACE_N   USADO_MB  MAXIMO_MB	  PCT
+------------ ---------- ---------- ----------
+BRISA_DATOS	      6        600	    1
+BRISA_IA	      6        600	    1
+BRISA_IDX	      6        300	    2
+SYSAUX		    402     947709	    0
+SYSTEM		    289     947569	    0
+TEMP		      0      32768	    0
+UNDOTBS1	     19   33554432	    0
+== 2. Tamaño total de la solución (segmentos de BRISA_OWNER, límite 1 GB)
+
+MB_SOLUCION
+-----------
+	  0
+== 3. Cuentas y cuotas
+
+USERNAME     ESTADO	AUTENT	 TABLESPACE_N CUOTA
+------------ ---------- -------- ------------ -------------------------------------------
+BRISA_APP    OPEN	PASSWORD -	      sin cuota
+BRISA_OPS    OPEN	PASSWORD -	      sin cuota
+BRISA_OWNER  OPEN	NONE	 BRISA_DATOS  ilimitada
+BRISA_OWNER  OPEN	NONE	 BRISA_IA     ilimitada
+BRISA_OWNER  OPEN	NONE	 BRISA_IDX    ilimitada
+== 4. Sesiones abiertas por usuario
+
+USERNAME     ESTADO	  SESIONES
+------------ ---------- ----------
+(fondo)      ACTIVE		97
+SYS	     ACTIVE		 2
+== 5. Jobs de mantenimiento y su última ejecución
+
+JOB			     ENABL ESTADO     PROXIMA	       ULTIMA
+---------------------------- ----- ---------- ---------------- -----------------------------------------------
+BRISA_OPS.J_ESTADISTICAS     TRUE  SCHEDULED  2026-12-09 03:00 SUCCEEDED 2026-12-08 20:35
+== 6. Umbrales de alerta de espacio
+
+OBJECT_NAME  OP 	  AVISO    CRITICO
+------------ ------------ -------- --------
+BRISA_DATOS  GE 	  80 %	   90 %
+BRISA_IA     GE 	  80 %	   90 %
+BRISA_IDX    GE 	  80 %	   90 %
+== 7. Alertas activas
+== 8. Vector Pool (memoria del índice HNSW)
+
+POOL			   ASIGNADO_MB	 USADO_MB
+-------------------------- ----------- ----------
+1MB POOL			   224		0
+64KB POOL			    16		0
