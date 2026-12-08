@@ -1,0 +1,49 @@
+He leído la política de uso de IA de la asignatura.
+
+# Declaración de uso de IA - Investigación U10
+
+Proyecto 02 · E054 · E048
+
+## Entrada 1 · F1 · configuración del repositorio en GitHub
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-08
+- **Prompt (literal):**
+  > conectate a mi vault de obsidian y lee la nota investigacion ABD caso 02 y seguimos con F1
+
+  > paso lo ponemos en publico 
+
+  > estos comandos no los he puesto aun
+- **Código / acción recibida:** Claude ejecutó con `gh` desde la cuenta del alumno: `gh repo edit --visibility public`; `PUT /repos/.../branches/main/protection` (PR obligatorio con 1 aprobación, `enforce_admins`, sin force-push ni borrado); `gh issue edit 10 --remove-assignee alejandrorevillaEng` y `gh issue edit 11 --add-assignee navarro807`.
+- **Dónde se usó:** F1, paso 1 (repositorio y protección de `main`) y paso 2 (responsables de los Issues).
+- **Propósito:** proteger `main` sin GitHub Pro (en un repositorio privado de cuenta gratuita la API devuelve 403) y dejar cada Issue con su responsable según el caso.
+- **Qué hace:** al pasar el repositorio a público, GitHub permite reglas de rama sin plan de pago. La regla obliga a que todo cambio en `main` entre por un PR aprobado por el compañero, también para el propietario, y bloquea el force-push y el borrado de la rama. Con la reasignación, F9 queda a cargo de B y Aceptación de los dos.
+- **Evidencia de ejecución:** `docs/evidencias/F1/F1-entorno.txt` (sección GitHub).
+
+## Entrada 2 · F1 · etiqueta, hitos e Issues
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-08
+- **Prompt (literal):**
+  > vamos a pasar a la parte 2 para hacerla completa 
+- **Código / acción recibida:** script de PowerShell `crear_issues.ps1`, ejecutado por el alumno: crea la etiqueta `bloqueo`, los hitos H1–H4 y los Issues #1–#11 (Diseño, F1–F9 y Aceptación), cada uno con su responsable y su lista de tareas.
+- **Dónde se usó:** F1, paso 2.
+- **Propósito:** un Issue por fase con su responsable, como pide el flujo de trabajo del caso.
+- **Qué hace:** recorre las fases del caso y, para cada una, llama a `gh issue create` con el título, el responsable (A o B), el hito que le toca y una lista de tareas sacada del enunciado. Antes crea la etiqueta `bloqueo` y los cuatro hitos con la API de GitHub, para que los Issues se puedan asociar a ellos.
+- **Evidencia de ejecución:** `docs/evidencias/F1/F1-entorno.txt` (sección GitHub: `gh issue list`).
+
+## Entrada 3 · F1 · scripts del entorno
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-08
+- **Prompt (literal):**
+  > Sí, paso 3
+
+  > Sí, paso 4
+
+  > Sí, paso 5
+- **Código / acción recibida:** el comando `docker run` del contenedor y las sentencias de creación de la PDB (ejecutados por el alumno); los archivos `scripts/config.sh`, `scripts/evidencia.sh` (adaptado de `scripts/ops/cabecera.sh` del kit del Lab 6), `scripts/desplegar.sh`, `scripts/verificar.sh`, `sql/00_pdb.sql`, `.gitignore`, `.gitattributes`, `config/.env.example` y `.github/pull_request_template.md`.
+- **Dónde se usó:** F1, pasos 3 a 6 (rama `f1-entorno`).
+- **Propósito:** que el entorno salga desde cero con un comando y que todas las evidencias lleven cabecera.
+- **Qué hace:** `desplegar.sh` crea el contenedor `oraia-02` (si no existe) con el volumen `oraia-02-data` y el puerto 1502, espera hasta que la base está en READ WRITE, ejecuta `00_pdb.sql` y pone el prompt con el código del alumno. Se puede lanzar varias veces, porque cada paso comprueba antes si ya está hecho. `00_pdb.sql` crea IAPDB clonando la semilla; necesita `FILE_NAME_CONVERT` porque la CDB no tiene `db_create_file_dest` y no sabría dónde poner los ficheros. `SAVE STATE` hace que IAPDB se abra sola al reiniciar. `verificar.sh` hace cinco comprobaciones (contenedor en marcha, PDB abierta, estado guardado, servicio en el listener y conexión de `iaadmin`) y devuelve 1 si alguna falla, para poder usarlo en otros scripts. `evidencia.sh` saca de la propia base el contenedor, el DBID, la hora de arranque, el SCN y la hora UTC, de modo que la cabecera no se puede inventar desde el PC.
+- **Evidencia de ejecución:** `docs/evidencias/F1/F1-entorno.txt`.
