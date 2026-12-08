@@ -39,7 +39,7 @@ Limitaciones de Oracle Free: no hay `RECOVER TABLE` ni paralelismo mayor que 1, 
 - \+ Con los archivelogs, el RPO real es de minutos, muy por debajo de las 24 h.
 - \+ Hay un procedimiento probado y cronometrado (runbook), no teórico.
 - − Los archivelogs y los backups ocupan disco en el portátil. La FRA se dimensiona en F8 y se purga con la política de retención.
-- − Activar ARCHIVELOG requiere un reinicio de la base (en F8, documentado).
+- Medido en F8 (2026-12-08): la imagen de Free **ya viene en ARCHIVELOG**, así que no hizo falta reiniciar. Pero no tenía FRA y los archivelogs iban a `$ORACLE_HOME/dbs/arch`, dentro del contenedor, donde se perdían al recrearlo. Se corrige con la FRA en el volumen (`/opt/oracle/oradata/fra`, 10G) y se activa Flashback Database (24 h) para el camino B del simulacro. El primer backup más su validación tarda 23 s con la base vacía.
 - − Todo vive en el mismo portátil, así que no se cumple la regla 3-2-1. Se recoge como riesgo en el informe.
 
 ## Cómo se comprueba

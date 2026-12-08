@@ -42,5 +42,10 @@ comprobar "alertas de espacio en los 3 tablespaces" \
 vp=$(consulta "SELECT CASE WHEN TO_NUMBER(value) > 0 THEN 'SI' ELSE 'NO' END FROM v\$parameter WHERE name = 'vector_memory_size';")
 comprobar "Vector Pool configurado (VECTOR_MEMORY_SIZE > 0)" "$vp" "SI"
 
+# F8 · continuidad (ADR-006)
+comprobar "base en ARCHIVELOG" "$(consulta "SELECT log_mode FROM v\$database;")" "ARCHIVELOG"
+comprobar "FRA dentro del volumen" "$(consulta "SELECT value FROM v\$parameter WHERE name = 'db_recovery_file_dest';")" "/opt/oracle/oradata/fra"
+comprobar "Flashback Database activado" "$(consulta "SELECT flashback_on FROM v\$database;")" "YES"
+
 [ $fallos -eq 0 ] && echo "== Entorno OK" || echo "== $fallos comprobación(es) fallida(s)"
 exit $((fallos > 0))

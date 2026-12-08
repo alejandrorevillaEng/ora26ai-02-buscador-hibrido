@@ -75,3 +75,15 @@ Proyecto 02 · E054 · E048
 - **Propósito:** que la base se opere como en producción: espacio separado y limitado por tipo de dato, cuentas con el mínimo privilegio, mantenimiento automático, alertas de espacio y memoria para el índice HNSW.
 - **Qué hace:** crea los tablespaces `BRISA_DATOS`, `BRISA_IA` y `BRISA_IDX` con autoextend y un máximo. Crea `BRISA_OWNER` como cuenta solo de esquema (nadie puede entrar con ella; los objetos se crean como SYSDBA cambiando el esquema actual), `BRISA_APP` (solo puede conectarse) y `BRISA_OPS` (diccionario, jobs y estadísticas), con cuota solo para el dueño. Programa un job de estadísticas cada noche y alertas al 80 y al 90 % en cada tablespace. Pone `VECTOR_MEMORY_SIZE` a 256M en el SPFILE y reinicia, porque con 0 no se puede crear un índice HNSW (ORA-51962). `salud.sql` resume el espacio, el tamaño frente a 1 GB, las cuentas, las sesiones, los jobs, las alertas y el Vector Pool.
 - **Evidencia de ejecución:** `docs/evidencias/F3/F3-operacion.txt`.
+
+## Entrada 6 · F8 (primera parte) · ARCHIVELOG, FRA, RMAN y runbook
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-08
+- **Prompt (literal):**
+  > perfecto todo terminado seguimos 
+- **Código / acción recibida:** `sql/80_continuidad.sql`, `sql/rman_configurar.rman`, `scripts/backup.sh`, `docs/runbook-recuperacion.md` (borrador), los cambios en `scripts/desplegar.sh` (paso 5b) y en `scripts/verificar.sh` (3 comprobaciones), y la nota de lo medido en el ADR-006. La IA ejecutó `desplegar.sh` y `backup.sh` en el contenedor del alumno.
+- **Dónde se usó:** F8, primera parte. El simulacro de pérdida del índice vectorial queda para cuando exista F4.
+- **Propósito:** que los archivelogs y los backups sobrevivan a recrear el contenedor, y tener un backup diario validado y un procedimiento de recuperación escrito.
+- **Qué hace:** se vio que la base ya estaba en ARCHIVELOG, pero guardaba los archivelogs dentro del contenedor. `80_continuidad.sql` crea la FRA en el volumen (10G), fija una ventana de Flashback de 24 h (el RPO) y activa Flashback Database. `rman_configurar.rman` deja la retención en 7 días, el autobackup del controlfile y la política de borrado de archivelogs. `backup.sh` hace el backup completo con archivelogs, borra lo obsoleto y lo valida con `RESTORE DATABASE VALIDATE` sin restaurar nada. El runbook describe 5 escenarios, con los pasos y los tiempos que hay que medir.
+- **Evidencia de ejecución:** `docs/evidencias/F8/F8-backup-inicial.txt` (0 errores, 23 s).

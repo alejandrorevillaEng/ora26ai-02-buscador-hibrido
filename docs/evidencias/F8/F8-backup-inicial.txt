@@ -1,0 +1,150 @@
+== EVIDENCIA proyecto=02 alumno=E054 hora=2026-12-08T20:56:29Z origen=F8-backup-inicial
+== EVIDENCIA contenedor=ab26adbcf750 pdb=IAPDB dbid=177146872 arranque=2026-12-08T20:33:58 scn=3140874
+
+Recovery Manager: Release 23.26.3.0.0 - Production on Tue Dec 8 20:56:29 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle and/or its affiliates.  All rights reserved.
+
+connected to target database: FREE (DBID=1509902213)
+
+RMAN> BACKUP DATABASE PLUS ARCHIVELOG TAG 'DIARIO';
+
+Starting backup at 08-DEC-26
+current log archived
+using target database control file instead of recovery catalog
+allocated channel: ORA_DISK_1
+channel ORA_DISK_1: SID=219 device type=DISK
+skipping archived logs of thread 1 from sequence 1 to 6; already backed up
+channel ORA_DISK_1: starting archived log backup set
+channel ORA_DISK_1: specifying archived log(s) in backup set
+input archived log thread=1 sequence=7 RECID=7 STAMP=1251492990
+channel ORA_DISK_1: starting piece 1 at 08-DEC-26
+channel ORA_DISK_1: finished piece 1 at 08-DEC-26
+piece handle=/opt/oracle/oradata/fra/FREE/backupset/2026_12_08/o1_mf_annnn_DIARIO_okjvqwl1_.bkp tag=DIARIO comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:01
+Finished backup at 08-DEC-26
+
+Starting backup at 08-DEC-26
+using channel ORA_DISK_1
+skipping datafile 2; already backed up 1 time(s)
+skipping datafile 4; already backed up 1 time(s)
+skipping datafile 9; already backed up 1 time(s)
+channel ORA_DISK_1: starting full datafile backup set
+channel ORA_DISK_1: specifying datafile(s) in backup set
+input datafile file number=00001 name=/opt/oracle/oradata/FREE/system01.dbf
+input datafile file number=00003 name=/opt/oracle/oradata/FREE/sysaux01.dbf
+input datafile file number=00011 name=/opt/oracle/oradata/FREE/undotbs01.dbf
+input datafile file number=00007 name=/opt/oracle/oradata/FREE/users01.dbf
+channel ORA_DISK_1: starting piece 1 at 08-DEC-26
+channel ORA_DISK_1: finished piece 1 at 08-DEC-26
+piece handle=/opt/oracle/oradata/fra/FREE/backupset/2026_12_08/o1_mf_nnndf_TAG20261208T205629_okjvqxvl_.bkp tag=TAG20261208T205629 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:07
+channel ORA_DISK_1: starting full datafile backup set
+channel ORA_DISK_1: specifying datafile(s) in backup set
+input datafile file number=00017 name=/opt/oracle/oradata/FREE/IAPDB/sysaux01.dbf
+input datafile file number=00016 name=/opt/oracle/oradata/FREE/IAPDB/system01.dbf
+input datafile file number=00019 name=/opt/oracle/oradata/FREE/IAPDB/brisa_datos01.dbf
+input datafile file number=00020 name=/opt/oracle/oradata/FREE/IAPDB/brisa_ia01.dbf
+input datafile file number=00018 name=/opt/oracle/oradata/FREE/IAPDB/undotbs01.dbf
+input datafile file number=00021 name=/opt/oracle/oradata/FREE/IAPDB/brisa_idx01.dbf
+channel ORA_DISK_1: starting piece 1 at 08-DEC-26
+channel ORA_DISK_1: finished piece 1 at 08-DEC-26
+piece handle=/opt/oracle/oradata/fra/FREE/62250941BFB4070DE063020011ACC788/backupset/2026_12_08/o1_mf_nnndf_TAG20261208T205629_okjvr4z5_.bkp tag=TAG20261208T205629 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:03
+channel ORA_DISK_1: starting full datafile backup set
+channel ORA_DISK_1: specifying datafile(s) in backup set
+input datafile file number=00013 name=/opt/oracle/oradata/FREE/FREEPDB1/sysaux01.dbf
+input datafile file number=00012 name=/opt/oracle/oradata/FREE/FREEPDB1/system01.dbf
+input datafile file number=00014 name=/opt/oracle/oradata/FREE/FREEPDB1/undotbs01.dbf
+input datafile file number=00015 name=/opt/oracle/oradata/FREE/FREEPDB1/users01.dbf
+channel ORA_DISK_1: starting piece 1 at 08-DEC-26
+channel ORA_DISK_1: finished piece 1 at 08-DEC-26
+piece handle=/opt/oracle/oradata/fra/FREE/55E54F210F100828E0630B00580ADFD0/backupset/2026_12_08/o1_mf_nnndf_TAG20261208T205629_okjvr847_.bkp tag=TAG20261208T205629 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:03
+Finished backup at 08-DEC-26
+
+Starting backup at 08-DEC-26
+current log archived
+using channel ORA_DISK_1
+channel ORA_DISK_1: starting archived log backup set
+channel ORA_DISK_1: specifying archived log(s) in backup set
+input archived log thread=1 sequence=8 RECID=8 STAMP=1251493003
+channel ORA_DISK_1: starting piece 1 at 08-DEC-26
+channel ORA_DISK_1: finished piece 1 at 08-DEC-26
+piece handle=/opt/oracle/oradata/fra/FREE/backupset/2026_12_08/o1_mf_annnn_DIARIO_okjvrcdf_.bkp tag=DIARIO comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:01
+Finished backup at 08-DEC-26
+
+Starting Control File and SPFILE Autobackup at 08-DEC-26
+piece handle=/opt/oracle/oradata/fra/FREE/autobackup/2026_12_08/o1_mf_s_1251493004_okjvrdo4_.bkp comment=NONE
+Finished Control File and SPFILE Autobackup at 08-DEC-26
+
+
+RMAN> DELETE NOPROMPT OBSOLETE;
+RMAN retention policy will be applied to the command
+RMAN retention policy is set to recovery window of 7 days
+using channel ORA_DISK_1
+no obsolete backups found
+
+
+RMAN> RESTORE DATABASE VALIDATE;
+Starting restore at 08-DEC-26
+using channel ORA_DISK_1
+
+channel ORA_DISK_1: starting validation of datafile backup set
+channel ORA_DISK_1: reading from backup piece /opt/oracle/oradata/fra/FREE/55E26E818ABB346CE063499B5E643C8D/backupset/2026_12_08/o1_mf_nnndf_TAG20261208T205522_okjvp5l1_.bkp
+channel ORA_DISK_1: piece handle=/opt/oracle/oradata/fra/FREE/55E26E818ABB346CE063499B5E643C8D/backupset/2026_12_08/o1_mf_nnndf_TAG20261208T205522_okjvp5l1_.bkp tag=TAG20261208T205522
+channel ORA_DISK_1: restored backup piece 1
+channel ORA_DISK_1: validation complete, elapsed time: 00:00:01
+channel ORA_DISK_1: starting validation of datafile backup set
+channel ORA_DISK_1: reading from backup piece /opt/oracle/oradata/fra/FREE/backupset/2026_12_08/o1_mf_nnndf_TAG20261208T205629_okjvqxvl_.bkp
+channel ORA_DISK_1: piece handle=/opt/oracle/oradata/fra/FREE/backupset/2026_12_08/o1_mf_nnndf_TAG20261208T205629_okjvqxvl_.bkp tag=TAG20261208T205629
+channel ORA_DISK_1: restored backup piece 1
+channel ORA_DISK_1: validation complete, elapsed time: 00:00:03
+channel ORA_DISK_1: starting validation of datafile backup set
+channel ORA_DISK_1: reading from backup piece /opt/oracle/oradata/fra/FREE/62250941BFB4070DE063020011ACC788/backupset/2026_12_08/o1_mf_nnndf_TAG20261208T205629_okjvr4z5_.bkp
+channel ORA_DISK_1: piece handle=/opt/oracle/oradata/fra/FREE/62250941BFB4070DE063020011ACC788/backupset/2026_12_08/o1_mf_nnndf_TAG20261208T205629_okjvr4z5_.bkp tag=TAG20261208T205629
+channel ORA_DISK_1: restored backup piece 1
+channel ORA_DISK_1: validation complete, elapsed time: 00:00:01
+channel ORA_DISK_1: starting validation of datafile backup set
+channel ORA_DISK_1: reading from backup piece /opt/oracle/oradata/fra/FREE/55E54F210F100828E0630B00580ADFD0/backupset/2026_12_08/o1_mf_nnndf_TAG20261208T205629_okjvr847_.bkp
+channel ORA_DISK_1: piece handle=/opt/oracle/oradata/fra/FREE/55E54F210F100828E0630B00580ADFD0/backupset/2026_12_08/o1_mf_nnndf_TAG20261208T205629_okjvr847_.bkp tag=TAG20261208T205629
+channel ORA_DISK_1: restored backup piece 1
+channel ORA_DISK_1: validation complete, elapsed time: 00:00:01
+Finished restore at 08-DEC-26
+
+
+RMAN> LIST BACKUP SUMMARY;
+
+List of Backups
+===============
+Key     TY LV S Device Type Completion Time #Pieces #Copies Compressed Tag
+------- -- -- - ----------- --------------- ------- ------- ---------- ---
+1       B  F  A DISK        08-DEC-26       1       1       NO         TAG20261208T191546
+2       B  F  A DISK        08-DEC-26       1       1       NO         TAG20261208T204317
+3       B  A  A DISK        08-DEC-26       1       1       NO         DIARIO
+4       B  F  A DISK        08-DEC-26       1       1       NO         TAG20261208T205522
+5       B  F  A DISK        08-DEC-26       1       1       NO         TAG20261208T205522
+6       B  F  A DISK        08-DEC-26       1       1       NO         TAG20261208T205522
+7       B  F  A DISK        08-DEC-26       1       1       NO         TAG20261208T205522
+8       B  A  A DISK        08-DEC-26       1       1       NO         DIARIO
+9       B  F  A DISK        08-DEC-26       1       1       NO         TAG20261208T205538
+10      B  A  A DISK        08-DEC-26       1       1       NO         DIARIO
+11      B  F  A DISK        08-DEC-26       1       1       NO         TAG20261208T205601
+12      B  F  A DISK        08-DEC-26       1       1       NO         TAG20261208T205601
+13      B  F  A DISK        08-DEC-26       1       1       NO         TAG20261208T205601
+14      B  A  A DISK        08-DEC-26       1       1       NO         DIARIO
+15      B  F  A DISK        08-DEC-26       1       1       NO         TAG20261208T205613
+16      B  A  A DISK        08-DEC-26       1       1       NO         DIARIO
+17      B  F  A DISK        08-DEC-26       1       1       NO         TAG20261208T205629
+18      B  F  A DISK        08-DEC-26       1       1       NO         TAG20261208T205629
+19      B  F  A DISK        08-DEC-26       1       1       NO         TAG20261208T205629
+20      B  A  A DISK        08-DEC-26       1       1       NO         DIARIO
+21      B  F  A DISK        08-DEC-26       1       1       NO         TAG20261208T205644
+
+
+RMAN> 
+
+Recovery Manager complete.
+== Backup y validación en 23 s
