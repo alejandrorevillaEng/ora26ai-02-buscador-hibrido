@@ -47,3 +47,17 @@ Proyecto 02 · E054 · E048
 - **Propósito:** que el entorno salga desde cero con un comando y que todas las evidencias lleven cabecera.
 - **Qué hace:** `desplegar.sh` crea el contenedor `oraia-02` (si no existe) con el volumen `oraia-02-data` y el puerto 1502, espera hasta que la base está en READ WRITE, ejecuta `00_pdb.sql` y pone el prompt con el código del alumno. Se puede lanzar varias veces, porque cada paso comprueba antes si ya está hecho. `00_pdb.sql` crea IAPDB clonando la semilla; necesita `FILE_NAME_CONVERT` porque la CDB no tiene `db_create_file_dest` y no sabría dónde poner los ficheros. `SAVE STATE` hace que IAPDB se abra sola al reiniciar. `verificar.sh` hace cinco comprobaciones (contenedor en marcha, PDB abierta, estado guardado, servicio en el listener y conexión de `iaadmin`) y devuelve 1 si alguna falla, para poder usarlo en otros scripts. `evidencia.sh` saca de la propia base el contenedor, el DBID, la hora de arranque, el SCN y la hora UTC, de modo que la cabecera no se puede inventar desde el PC.
 - **Evidencia de ejecución:** `docs/evidencias/F1/F1-entorno.txt`.
+
+## Entrada 4 · Diseño · documentos del caso, matriz y arquitectura
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-08
+- **Prompt (literal):**
+  > vale buen vamos a seguir con lo mio que hago ahora
+
+  > me parecen bien la verdad muy completos
+- **Código / acción recibida:** `docs/caso.md`, `docs/matriz.md` y `docs/arquitectura.md` (incluidos los diagramas Mermaid de la arquitectura y del flujo de la IA). Los ADR-001, 004, 005 y 006 también los redactó la IA; según el profesor (Canvas, 8 dic 2026), el texto de los ADR no se declara.
+- **Dónde se usó:** Parte B, Diseño (hito H1, rama `diseno`).
+- **Propósito:** dejar escrita la ficha del caso, la trazabilidad de cada requisito con su decisión, tema, fase y evidencia, y la arquitectura con el mapa del proceso, a partir de las decisiones que tomó el alumno.
+- **Qué hace:** son documentos, no código. La matriz une cada cifra, RF y CA con su decisión y el ADR que la justifica, y deja la evidencia pendiente hasta su fase. La arquitectura muestra dónde vive cada cosa (tablespaces, esquemas y roles), el camino de una búsqueda (léxica + semántica → RRF → filtros) y qué entra y sale de cada fase.
+- **Evidencia de ejecución:** no aplica (documentos). Los diagramas Mermaid se ven renderizados en GitHub.

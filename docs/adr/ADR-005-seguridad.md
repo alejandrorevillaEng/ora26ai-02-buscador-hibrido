@@ -1,0 +1,58 @@
+# ADR-005 · Seguridad: controles de acceso, auditoría y retención
+
+Estado: propuesta (2026-12-08) · Autor: E054 · Revisor: E048 · Tema: T7 · Fase: F7
+
+## Contexto
+
+El dato sensible del caso es el **historial de búsquedas de cada cliente**. Es un dato personal sujeto al RGPD: puede revelar talla, gustos o incluso eventos de su vida («algo para una boda»). Hay tres actores con necesidades distintas:
+
+| Actor | Necesita | No debe |
+|---|---|---|
+| Cliente web | Buscar y filtrar el catálogo | Ver el historial de otros clientes |
+| Responsable de catálogo | Mantener productos y sinónimos | Ver el historial identificado |
+| Analista de marketing | Ver qué búsquedas fallan, en agregado | Saber qué buscó cada cliente |
+
+## Opciones
+
+1. Vistas por actor, sin más controles.
+2. **Roles mínimos por actor + historial separado + vista de agregados + Data Redaction + auditoría unificada.**
+3. VPD (políticas de filas) sobre el historial.
+
+## Decisión
+
+**Opción 2.**
+
+- **Un rol por actor, con lo mínimo:**
+  - `ROL_CLIENTE`: ejecutar el procedimiento de búsqueda. No tiene SELECT directo sobre las tablas.
+  - `ROL_CATALOGO`: DML sobre productos, tallas, stock y sinónimos. Nada sobre el historial.
+  - `ROL_ANALISTA`: SELECT sobre la vista `V_BUSQUEDAS_AGREGADAS` (búsqueda normalizada, día, número de veces y número de veces sin resultados). Nada sobre la tabla del historial.
+  - Tres usuarios de prueba por actor (9 en total).
+- **Historial separado:** una tabla `HISTORIAL_BUSQUEDAS` propia, con `cliente_id`, sin datos del catálogo. El texto de la búsqueda no lleva nombre ni correo.
+- **Data Redaction (FULL) sobre `cliente_id`** para cualquier sesión que no sea la del propietario o la de operación autorizada. Así, aunque alguien consiguiera un SELECT por error, no vería quién buscó.
+- **Auditoría unificada:**
+  - SELECT sobre `HISTORIAL_BUSQUEDAS`;
+  - DDL sobre el esquema `BRISA_OWNER`;
+  - inicios de sesión fallidos;
+  - cambios de privilegios (`GRANT` y `REVOKE`).
+- **Retención:**
+  - historial de búsquedas, **6 meses** (minimización del RGPD), con una purga diaria mediante un job (ADR-001);
+  - auditoría, **90 días**, con `DBMS_AUDIT_MGMT`.
+- **Análisis de privilegios** con `DBMS_PRIVILEGE_CAPTURE` durante una carga real, para demostrar que ningún rol tiene un privilegio que no usa.
+
+## Por qué no las otras
+
+- **Solo vistas:** el responsable de catálogo o un DBA con acceso a la tabla seguiría viendo quién buscó qué, y no quedaría rastro de quién consultó el historial.
+- **VPD:** sirve para filtrar filas («cada cliente ve las suyas»), pero el problema aquí es una **columna** (quién) y un **agregado** (qué falla). Redaction y la vista lo resuelven con menos complejidad.
+
+## Consecuencias
+
+- \+ Cada actor tiene exactamente lo que necesita, y se puede demostrar con pruebas que fallan si alguien rompe el control.
+- \+ Hay rastro de cada acceso al dato personal (RGPD, responsabilidad proactiva).
+- − Redaction añade algo de coste a las consultas sobre el historial. Como no está en la ruta del buscador, no afecta al p95.
+- − La auditoría ocupa espacio. Se mide en F7 y se purga a los 90 días.
+
+## Cómo se comprueba
+
+- `tests/acceso.sql` con **20 pruebas (10 permitidas y 10 denegadas)**, cada una con su resultado esperado (filas, 0 filas u ORA-01031). Por ejemplo: el analista no puede leer `HISTORIAL_BUSQUEDAS`, el catálogo ve `cliente_id` oculto y `BRISA_OWNER` no puede conectarse (ADR-001).
+- Registros de `UNIFIED_AUDIT_TRAIL` generados por esas pruebas.
+- Evidencia E07.

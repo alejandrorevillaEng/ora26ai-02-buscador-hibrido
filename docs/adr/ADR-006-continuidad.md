@@ -1,0 +1,50 @@
+# ADR-006 · Continuidad: ARCHIVELOG, backup y recuperación
+
+Estado: propuesta (2026-12-08) · Autor: E054 · Revisor: E048 · Tema: T9 · Fase: F8
+
+## Contexto
+
+El caso fija **RPO de 24 h** (se puede perder como mucho un día de datos) y **RTO de 1 h** (el servicio vuelve en menos de una hora). El RTO **incluye reconstruir el índice vectorial y el de Oracle Text**. La base es pequeña (menos de 1 GB), pero la parte de IA tarda en regenerarse: hay que calcular los embeddings y montar el grafo HNSW.
+
+Limitaciones de Oracle Free: no hay `RECOVER TABLE` ni paralelismo mayor que 1, pero sí Flashback Table, Flashback PDB y PITR de PDB.
+
+## Opciones
+
+1. **NOARCHIVELOG** con un backup en frío diario (parando la base).
+2. **ARCHIVELOG + backup RMAN completo diario + archivelogs**, con Data Pump como copia lógica.
+3. ARCHIVELOG + RMAN incremental (nivel 0 semanal y nivel 1 diario).
+
+## Decisión
+
+**Opción 2.**
+
+- **ARCHIVELOG** activado (`SHUTDOWN IMMEDIATE`, `STARTUP MOUNT`, `ALTER DATABASE ARCHIVELOG`).
+- **RMAN:**
+  - `BACKUP DATABASE PLUS ARCHIVELOG` diario;
+  - `CONFIGURE RETENTION POLICY TO RECOVERY WINDOW OF 7 DAYS`;
+  - comprobación con `RESTORE DATABASE VALIDATE`.
+- **Data Pump** (`expdp`) del esquema `BRISA_OWNER` como copia lógica. Es la misma que va en la release de F9.
+- **Fallo que se simula: la pérdida del índice vectorial.** Es el fallo más probable de la parte de IA (un `DROP` por error, una corrupción o la memoria de Vector Pool perdida tras un reinicio) y el más grave para el negocio: sin el índice, el buscador vuelve al 18 % de búsquedas sin resultados. Se cronometran dos caminos y se documenta el más rápido:
+  1. **Reconstruir** el índice desde la tabla de vectores (`CREATE VECTOR INDEX …`).
+  2. **Restaurar** la PDB a un punto anterior al fallo (PITR de PDB o Flashback PDB).
+- Después de recuperar se vuelve a medir el **recall@10** de F4: tiene que salir igual (±1 %).
+
+## Por qué no las otras
+
+- **NOARCHIVELOG y backup en frío:** cumple el RPO de 24 h, pero obliga a parar el servicio cada día y no permite volver a un punto concreto (por ejemplo, justo antes de un `DROP`).
+- **Incrementales:** con menos de 1 GB, un backup completo diario tarda poco y simplifica la restauración (un solo nivel). El incremental compensa en bases grandes, y esta no lo es.
+
+## Consecuencias
+
+- \+ Con los archivelogs, el RPO real es de minutos, muy por debajo de las 24 h.
+- \+ Hay un procedimiento probado y cronometrado (runbook), no teórico.
+- − Los archivelogs y los backups ocupan disco en el portátil. La FRA se dimensiona en F8 y se purga con la política de retención.
+- − Activar ARCHIVELOG requiere un reinicio de la base (en F8, documentado).
+- − Todo vive en el mismo portátil, así que no se cumple la regla 3-2-1. Se recoge como riesgo en el informe.
+
+## Cómo se comprueba
+
+- `docs/runbook-recuperacion.md` con los pasos exactos.
+- Simulacro cronometrado con `date` antes y después: fallo provocado, recuperación, **RTO medido** y **RPO real** (filas perdidas).
+- El recall@10 antes y después.
+- Evidencia E08. `aceptacion.sh` → **CA5** (RTO ≤ 1 h y recall igual ±1 %).
