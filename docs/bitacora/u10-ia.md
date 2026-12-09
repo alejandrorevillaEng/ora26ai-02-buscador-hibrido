@@ -99,3 +99,15 @@ Proyecto 02 · E054 · E048
 - **Propósito:** que los archivelogs y los backups sobrevivan a recrear el contenedor, y tener un backup diario validado y un procedimiento de recuperación escrito.
 - **Qué hace:** se vio que la base ya estaba en ARCHIVELOG, pero guardaba los archivelogs dentro del contenedor. `80_continuidad.sql` crea la FRA en el volumen (10G), fija una ventana de Flashback de 24 h (el RPO) y activa Flashback Database. `rman_configurar.rman` deja la retención en 7 días, el autobackup del controlfile y la política de borrado de archivelogs. `backup.sh` hace el backup completo con archivelogs, borra lo obsoleto y lo valida con `RESTORE DATABASE VALIDATE` sin restaurar nada. El runbook describe 5 escenarios, con los pasos y los tiempos que hay que medir.
 - **Evidencia de ejecución:** `docs/evidencias/F8/F8-backup-inicial.txt` (0 errores, 23 s).
+
+## Entrada 8 · Aceptación · esqueleto de `aceptacion.sh`
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-09
+- **Prompt (literal):**
+  > revisa lo q esta y vamos a seguir qeu no se que le quedara a navarro
+- **Código / acción recibida:** `scripts/aceptacion.sh`. La IA lo probó en el contenedor del alumno con dos `tests/caN.sh` provisionales (uno que cumple y otro que no), que se borraron después.
+- **Dónde se usó:** Issue #11 (aceptación), adelantado mientras F2 está en marcha.
+- **Propósito:** tener desde ahora el script final que da PASS/FAIL por criterio, para que cada fase sepa qué tiene que entregar y cómo se va a comprobar.
+- **Qué hace:** primero exige que `verificar.sh` dé todo PASS. Después, para CA1–CA6, ejecuta `tests/caN.sh`, toma el número de la última línea y lo compara con el umbral del caso (recall ≥ 90 %, sin resultados < 5 %, p95 < 200 ms, 0 filas sin stock o sin talla, RTO ≤ 60 min y +20 puntos frente a la léxica). Si el script de un criterio aún no existe, lo marca PEND. Solo sale con 0 si los 6 dan PASS.
+- **Evidencia de ejecución:** se generará en la fase de aceptación, con `scripts/evidencia.sh aceptacion bash scripts/aceptacion.sh`. Hoy da 0 PASS, 0 FAIL y 6 PENDIENTES, con el entorno en 14/14.
