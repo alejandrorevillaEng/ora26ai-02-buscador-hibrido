@@ -10,8 +10,8 @@ Las filas marcadas con **(B)** las cierra E048 en su ADR o su fase.
 | 50 búsquedas simultáneas | READ COMMITTED (con MVCC quien lee no espera), y actualización del catálogo en lotes de 200 con COMMIT, ordenados por id | T8 | F6 | ADR-004 | `evidencias/F6/…` |
 | Respuesta < 200 ms (p95) | (B) Índices HNSW, CONTEXT y B-tree de filtros; estadísticas tras cambios relevantes; consulta híbrida dentro de Oracle y `TARGET ACCURACY` elegido entre 90/95/99 mediante medición | T6 | F5 | ADR-003 | `evidencias/F5/…` |
 | Recall@10 ≥ 90 % y «sin resultados» < 5 % | (B) Nombre + descripción vectorizados con MiniLM multilingüe de 384 dimensiones; Oracle Text `fuzzy` + HNSW + RRF equilibrado (k = 60, top-50 de cada lado) | T10 | F4 | ADR-002 | `evidencias/F4/…` |
-| 80.000 productos | (B) Generador con semilla fija, carga por lotes y estadísticas. Espacio en 3 tablespaces con máximo y alerta al 80/90 % | T5 | F2–F3 | ADR-001 | `evidencias/F2/…`, `evidencias/F3/…` |
-| Solución < 1 GB | Máximo por tablespace, alerta de espacio y previsión de crecimiento en `arquitectura.md` | T5 | F3 | ADR-001 | `evidencias/F3/…` |
+| 80.000 productos | (B) Generador con semilla 42, carga por lotes y estadísticas. Espacio en 3 tablespaces con máximo y alerta al 80/90 % | T5 | F2–F3 | ADR-001 | `evidencias/F2/F2-datos.txt`, `evidencias/F3/F3-operacion.txt` |
+| Solución < 1 GB | Máximo por tablespace, alerta de espacio y previsión de crecimiento en `arquitectura.md` | T5 | F2–F3 | ADR-001 | `evidencias/F2/F2-datos.txt`, `evidencias/F3/F3-operacion.txt` |
 | Confidencialidad del historial | Historial en una tabla aparte, vista de agregados para el analista, Data Redaction sobre `cliente_id` y un rol mínimo por actor | T7 | F7 | ADR-005 | `evidencias/F7/…` |
 | RGPD | Retención del historial de 6 meses con purga automática, y auditoría unificada de los accesos al historial (90 días) | T7 | F7 | ADR-005 | `evidencias/F7/…` |
 | RPO 24 h / RTO 1 h | ARCHIVELOG, RMAN completo diario + archivelogs, Data Pump y simulacro cronometrado de pérdida del índice vectorial | T9 | F8 | ADR-006 | `evidencias/F8/…` |
