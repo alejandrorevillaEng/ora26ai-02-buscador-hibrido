@@ -6,6 +6,7 @@
 #   4) Vector Pool para el índice HNSW (VECTOR_MEMORY_SIZE; la primera vez reinicia la base)
 #   5) organización física y operación (sql/10_tablespaces, 15_cuentas, 18_mantenimiento) [F3]
 #  5b) continuidad: FRA en el volumen, Flashback y política de RMAN (sql/80_continuidad, rman_configurar) [F8]
+#  5c) seguridad: roles, usuarios de prueba, auditoría y permisos sobre objetos (sql/70, 75, 72) [F7]
 #   6) prompt con el código del alumno (login.sql y glogin.sql del contenedor)
 #   7) verificar.sh
 # Uso: bash scripts/desplegar.sh
@@ -13,6 +14,7 @@ set -euo pipefail
 source "$(dirname "$0")/config.sh"
 : "${ORACLE_PWD:?Falta ORACLE_PWD en config/.env}" "${IAADMIN_PWD:?Falta IAADMIN_PWD en config/.env}"
 : "${BRISA_APP_PWD:?Falta BRISA_APP_PWD en config/.env}" "${BRISA_OPS_PWD:?Falta BRISA_OPS_PWD en config/.env}"
+: "${PRUEBAS_PWD:?Falta PRUEBAS_PWD en config/.env (usuarios de prueba de F7)}"
 VECTOR_POOL=256M   # ADR-001: ~123 MB de vectores (80.000 x 384 x 4 B) más el grafo HNSW
 
 esperar_base() {
@@ -61,6 +63,11 @@ echo "== 5b. Continuidad: ARCHIVELOG, FRA en el volumen, Flashback y política d
 docker exec "$CONT" mkdir -p /opt/oracle/oradata/fra
 sysdba < sql/80_continuidad.sql
 docker exec -i "$CONT" rman target / < sql/rman_configurar.rman | grep -E "^CONFIGURE (RETENTION|CONTROLFILE AUTOBACKUP ON|BACKUP OPTIMIZATION|ARCHIVELOG DELETION)"
+
+echo "== 5c. Seguridad: roles por actor, usuarios de prueba, auditoría y permisos (F7)"
+{ echo "DEFINE PRUEBAS_PWD = \"$PRUEBAS_PWD\""; cat sql/70_roles.sql; } | sysdba
+sysdba < sql/75_auditoria.sql
+sysdba < sql/72_permisos.sql   # lo que dependa de F2/F4 sale como PEND hasta que exista
 
 echo "== 6. Prompt con el código $ALUMNO"
 cat > login.sql <<SQL

@@ -105,9 +105,23 @@ Proyecto 02 · E054 · E048
 - **Alumno:** E054
 - **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-09
 - **Prompt (literal):**
-  > revisa lo q esta y vamos a seguir qeu no se que le quedara a navarro
+  > revisa lo q esta y vamos a seguir con el esqueleto que aún no puso la review navarro
 - **Código / acción recibida:** `scripts/aceptacion.sh`. La IA lo probó en el contenedor del alumno con dos `tests/caN.sh` provisionales (uno que cumple y otro que no), que se borraron después.
 - **Dónde se usó:** Issue #11 (aceptación), adelantado mientras F2 está en marcha.
 - **Propósito:** tener desde ahora el script final que da PASS/FAIL por criterio, para que cada fase sepa qué tiene que entregar y cómo se va a comprobar.
 - **Qué hace:** primero exige que `verificar.sh` dé todo PASS. Después, para CA1–CA6, ejecuta `tests/caN.sh`, toma el número de la última línea y lo compara con el umbral del caso (recall ≥ 90 %, sin resultados < 5 %, p95 < 200 ms, 0 filas sin stock o sin talla, RTO ≤ 60 min y +20 puntos frente a la léxica). Si el script de un criterio aún no existe, lo marca PEND. Solo sale con 0 si los 6 dan PASS.
 - **Evidencia de ejecución:** se generará en la fase de aceptación, con `scripts/evidencia.sh aceptacion bash scripts/aceptacion.sh`. Hoy da 0 PASS, 0 FAIL y 6 PENDIENTES, con el entorno en 14/14.
+
+## Entrada 9 · F7 (primera parte) · roles, usuarios de prueba, auditoría y permisos condicionales
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-09
+- **Prompt (literal):**
+  > adelantar f7
+
+  > Puesta, lanza
+- **Código / acción recibida:** `sql/70_roles.sql`, `sql/72_permisos.sql`, `sql/75_auditoria.sql`, el paso 5c de `scripts/desplegar.sh`, 4 comprobaciones nuevas en `scripts/verificar.sh` y `PRUEBAS_PWD` en `config/.env.example`. También se ha movido `SET SERVEROUTPUT ON` detrás de `ALTER SESSION SET CONTAINER` en los scripts de F3, porque al cambiar de contenedor se perdía y no se veían los mensajes. La IA ejecutó `desplegar.sh` en el contenedor del alumno y probó `72_permisos.sql` con una tabla `HISTORIAL_BUSQUEDAS` provisional, que se borró después (`BRISA_OWNER` volvió a tener 0 objetos).
+- **Dónde se usó:** F7, adelantada mientras F2 está en marcha. Implementa el ADR-005.
+- **Propósito:** tener ya los controles que no dependen del modelo de datos, y dejar escritos los que sí dependen para que se apliquen solos cuando existan las tablas de F2 y el procedimiento de F4.
+- **Qué hace:** crea `ROL_CLIENTE`, `ROL_CATALOGO` y `ROL_ANALISTA`, con 3 usuarios de prueba por actor, y da `ROL_CLIENTE` a `BRISA_APP`. Activa la auditoría unificada de DDL sobre `BRISA_OWNER`, de cambios de privilegios y de logons fallidos, con retención de 90 días (un job mueve la marca de archivado y `DBMS_AUDIT_MGMT` purga cada 24 h). `72_permisos.sql` da los permisos mínimos por actor, crea la vista `V_BUSQUEDAS_AGREGADAS` (sin `cliente_id`), aplica Data Redaction FULL sobre `cliente_id`, audita cada SELECT sobre el historial y programa su purga a 6 meses. Cada bloque comprueba antes que su objeto exista y, si no, escribe PEND.
+- **Evidencia de ejecución:** `verificar.sh` da 18/18 PASS. En la prueba provisional, un usuario sin exención ve `cliente_id = 0` en las 3 filas, la vista agrupa «Vestido Rojo» y «vestido rojo » y la purga borra la búsqueda de hace 7 meses. La evidencia E07 (con `tests/acceso.sql` y las 20 pruebas) se hará cuando existan las tablas de F2.
