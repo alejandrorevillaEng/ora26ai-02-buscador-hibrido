@@ -170,3 +170,17 @@ Proyecto 02 · E054 · E048
 - **Propósito:** tener ya los controles que no dependen del modelo de datos, y dejar escritos los que sí dependen para que se apliquen solos cuando existan las tablas de F2 y el procedimiento de F4.
 - **Qué hace:** crea `ROL_CLIENTE`, `ROL_CATALOGO` y `ROL_ANALISTA`, con 3 usuarios de prueba por actor, y da `ROL_CLIENTE` a `BRISA_APP`. Activa la auditoría unificada de DDL sobre `BRISA_OWNER`, de cambios de privilegios y de logons fallidos, con retención de 90 días (un job mueve la marca de archivado y `DBMS_AUDIT_MGMT` purga cada 24 h). `72_permisos.sql` da los permisos mínimos por actor, crea la vista `V_BUSQUEDAS_AGREGADAS` (sin `cliente_id`), aplica Data Redaction FULL sobre `cliente_id`, audita cada SELECT sobre el historial y programa su purga a 6 meses. Cada bloque comprueba antes que su objeto exista y, si no, escribe PEND.
 - **Evidencia de ejecución:** `verificar.sh` da 18/18 PASS. En la prueba provisional, un usuario sin exención ve `cliente_id = 0` en las 3 filas, la vista agrupa «Vestido Rojo» y «vestido rojo » y la purga borra la búsqueda de hace 7 meses. Después de fusionarse F2 (#16), se adaptaron la vista y la purga a las columnas reales (`texto_busqueda` y `fecha_busqueda`), y el paso de seguridad se movió detrás del modelo (paso 6b de `desplegar.sh`). Con las tablas reales, `verificar.sh` da 19/19 y solo queda pendiente `BUSCAR` (F4). La evidencia E07 (con `tests/acceso.sql` y las 20 pruebas) se hará con los datos de F2 cargados.
+
+## Entrada 12 · F7 · pruebas de acceso y evidencia E07
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-09
+- **Prompt (literal):**
+  > Hecho las dos
+
+  > ademas navarro ya comento el f8 hago merge no ?
+- **Código / acción recibida:** `tests/acceso.sh` y la evidencia `docs/evidencias/F7/F7-acceso.txt`, además de los ajustes en ADR-005 y `arquitectura.md` (`acceso.sql` → `acceso.sh`). La IA cargó los datos de F2 en el contenedor del alumno con `datos/generar.py` de E048 (45 s, el mismo `catalog_hash` que la E02, así que es reproducible), ejecutó las pruebas y generó la evidencia.
+- **Dónde se usó:** F7, con las tablas y los datos de F2.
+- **Propósito:** demostrar con pruebas que fallarían si alguien rompiera el control que cada actor tiene solo lo que necesita (ADR-005), y dejar rastro de los accesos al dato personal.
+- **Qué hace:** ejecuta 20 sentencias, cada una conectada como el actor correspondiente (CATALOGO1–3, ANALISTA1–3, CLIENTE1–2, BRISA_APP, BRISA_OPS y BRISA_OWNER), y compara el resultado con el esperado. 10 deben funcionar: el catálogo lee y modifica productos, stock, sinónimos y vectores; el analista lee la vista de agregados; la app y el cliente se conectan; operación consulta los jobs y lanza la purga. Otras 10 deben fallar: nadie salvo operación toca el historial, el analista no ve clientes ni cambia productos, el catálogo no borra tablas, el cliente no lee tablas y `BRISA_OWNER` no entra. Después da un SELECT temporal a CATALOGO1 para enseñar que Redaction le muestra `cliente_id` = 0 y lo retira, y resume `UNIFIED_AUDIT_TRAIL`: lecturas permitidas (código 0), intentos denegados registrados (2004) y el inicio de sesión rechazado del dueño (1017).
+- **Evidencia de ejecución:** `docs/evidencias/F7/F7-acceso.txt`, 20 PASS y 0 FAIL.

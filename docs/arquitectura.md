@@ -77,7 +77,7 @@ El detalle (nombre + descripción, MiniLM multilingüe de 384 dimensiones y filt
 | F4 Solución de IA | B | Datos de F2 y Vector Pool de F3 | Embeddings, HNSW, CONTEXT, consulta híbrida, recall de 3 variantes, E04 | ADR-002 → aceptada |
 | F5 Rendimiento | B | Consulta de F4 | Línea base y cambios uno a uno, p50/p95, planes, E05 | ADR-003 → aceptada |
 | F6 Concurrencia | A | Consulta de F4 y datos de F2 | `carga.sh`, p95 por nivel, conflicto resuelto, E06 | ADR-004 → aceptada |
-| F7 Seguridad | A | Modelo de F2 | Roles, 9 usuarios, vista, Redaction, auditoría, `acceso.sql` (20 pruebas), E07 | ADR-005 → aceptada |
+| F7 Seguridad | A | Modelo de F2 | Roles, 9 usuarios, vista, Redaction, auditoría, `tests/acceso.sh` (20 pruebas), E07 | ADR-005 → aceptada |
 | F8 Continuidad | A | Índices de F4 | ARCHIVELOG, RMAN, runbook, simulacro cronometrado, E08 | ADR-006 → aceptada |
 | F9 Release | B (+A) | Todo lo anterior | `expdp` + SHA256SUMS, restauración en `oraia-02-prueba`, tag v1.0, E09 | Qué va en la release |
 | Aceptación | A + B | Todo | `aceptacion.sh` (CA1–CA6), informe, vídeo | Recomendación a la dirección |
