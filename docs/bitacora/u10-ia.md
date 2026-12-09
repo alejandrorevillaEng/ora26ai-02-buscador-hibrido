@@ -161,8 +161,10 @@ Proyecto 02 · E054 · E048
 
 - **Alumno:** E048
 - **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-09
+- **Prompt (literal):**
+  > Implementar F4 con embeddings MiniLM, Oracle Text, HNSW y consulta hibrida RRF; verificar el plan HNSW, probar la API y generar la evidencia E04.
 - **Codigo / accion recibida:** `datos/embeddings.py`, `datos/buscar.py`, `sql/30_ia.sql` y `sql/40_busqueda.sql`.
 - **Donde se uso:** F4, generacion de vectores y consulta hibrida.
 - **Proposito:** cargar los 80.000 embeddings MiniLM de 384 dimensiones, crear Oracle Text y HNSW, y combinar las dos ramas mediante RRF con `k=60`.
-- **Que hace:** `embeddings.py` carga por bloques reanudables y confirma cada bloque. `buscar.py` genera el vector de la consulta. `BUSCADOR_API.BUSCAR_HIBRIDA` recibe ese vector, obtiene hasta 50 candidatos lexicos y semanticos, aplica talla y stock, y devuelve los 10 primeros con `producto_id` como primera columna.
-- **Evidencia de ejecucion:** `80000/80000` filas con embedding; `IX_PRODUCTOS_TEXT` y `IX_PRODUCTOS_HNSW` en estado `VALID`; busqueda real con talla `M` devuelve 10 filas y una talla inexistente devuelve 0 filas.
+- **Que hace:** `embeddings.py` carga por bloques reanudables y confirma cada bloque. `buscar.py` genera el vector de la consulta y expone funciones reutilizables para F6. `BUSCADOR_API.BUSCAR_HIBRIDA` recibe ese vector, obtiene hasta 50 candidatos lexicos y semanticos, usa `FETCH APPROX` en la rama semantica, aplica talla y stock, y devuelve los 10 primeros con `producto_id` como primera columna y el origen `lexico`, `semantico` o `ambos`. `evaluar.py` permite medir las 200 preguntas de forma reproducible.
+- **Evidencia de ejecucion:** `docs/evidencias/F4/F4-ia.txt`, con `80000/80000` filas con embedding, `IX_PRODUCTOS_TEXT` e `IX_PRODUCTOS_HNSW` en estado `VALID`, plan con `VECTOR INDEX HNSW SCAN` y busqueda real con talla `M`.

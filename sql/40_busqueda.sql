@@ -30,7 +30,7 @@ CREATE OR REPLACE PACKAGE BODY buscador_api AS
           FROM productos p
           WHERE CONTAINS(
                   p.texto_busqueda,
-                  'fuzzy({' || REPLACE(REPLACE(NVL(p_texto, ' '), '{', ' '), '}', ' ') || '})',
+                  'fuzzy({' || REPLACE(REPLACE(REPLACE(NVL(TRIM(p_texto), ' '), '{', ' '), '}', ' '), ' ', '}) AND fuzzy({') || '})',
                   1
                 ) > 0
             AND (
@@ -84,15 +84,18 @@ CREATE OR REPLACE PACKAGE BODY buscador_api AS
               )
             )
           ORDER BY distancia, v.producto_id
-          FETCH FIRST 50 ROWS ONLY
+          FETCH APPROX FIRST 50 ROWS ONLY
         )
       ),
       puntuaciones AS (
-        SELECT producto_id, SUM(1 / (60 + puesto)) AS puntuacion_rrf
+        SELECT producto_id,
+               SUM(1 / (60 + puesto)) AS puntuacion_rrf,
+               COUNT(*) AS ramas,
+               MAX(origen) AS origen_unico
         FROM (
-          SELECT producto_id, puesto FROM candidatos_lexicos
+          SELECT producto_id, puesto, 'lexico' AS origen FROM candidatos_lexicos
           UNION ALL
-          SELECT producto_id, puesto FROM candidatos_semanticos
+          SELECT producto_id, puesto, 'semantico' AS origen FROM candidatos_semanticos
         )
         GROUP BY producto_id
       )
@@ -102,7 +105,11 @@ CREATE OR REPLACE PACKAGE BODY buscador_api AS
              p.categoria,
              p.color,
              p.precio,
-             r.puntuacion_rrf
+             r.puntuacion_rrf,
+             CASE r.ramas
+               WHEN 2 THEN 'ambos'
+               ELSE r.origen_unico
+             END AS origen
       FROM puntuaciones r
       JOIN productos p ON p.producto_id = r.producto_id
       ORDER BY r.puntuacion_rrf DESC, p.producto_id

@@ -1,0 +1,35 @@
+== EVIDENCIA proyecto=02 alumno=E048 hora=2026-12-09T15:59:38Z origen=F4-ia
+== EVIDENCIA contenedor=c06155c28dbd pdb=IAPDB dbid=355277038 arranque=2026-12-09T09:21:50 scn=4239946
+embeddings=80000
+IX_PRODUCTOS_HNSW|status=VALID
+IX_PRODUCTOS_TEXT|status=VALID
+Plan hash value: 1069122643
+
+------------------------------------------------------------------
+| Id  | Operation			     | Name		 |
+------------------------------------------------------------------
+|   0 | SELECT STATEMENT		     |			 |
+|*  1 |  COUNT STOPKEY			     |			 |
+|   2 |   VIEW				     |			 |
+|   3 |    TABLE ACCESS BY INDEX ROWID	     | PRODUCTOS_VEC	 |
+|*  4 |     INDEX UNIQUE SCAN		     | PK_PRODUCTOS_VEC  |
+|*  5 |    SORT ORDER BY STOPKEY	     |			 |
+|*  6 |     TABLE ACCESS BY INDEX ROWID      | PRODUCTOS_VEC	 |
+|   7 |      VECTOR INDEX HNSW SCAN IN-FILTER| IX_PRODUCTOS_HNSW |
+|   8 |       VIEW			     | VW_HIJ_5852AF93	 |
+|*  9 |        TABLE ACCESS BY USER ROWID    | PRODUCTOS_VEC	 |
+------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   1 - filter(ROWNUM<=50)
+   4 - access("PRODUCTO_ID"=1)
+   5 - filter(ROWNUM<=50)
+   6 - filter("PRODUCTOS_VEC"."EMBEDDING" /*+ LOB_BY_VALUE */  /*+
+	      LOB_INLINE */  IS NOT NULL)
+   9 - filter("PRODUCTOS_VEC"."EMBEDDING" /*+ LOB_BY_VALUE */  /*+
+	      LOB_INLINE */  IS NOT NULL)
+
+-- busqueda de prueba --
+[{"producto_id": 6787, "nombre": "Vestido rojo Brisa 06787", "descripcion": "Prenda vestido de color rojo, de lino, estilo elegante, para fiesta y colecci\u00f3n Moda Brisa.", "categoria": "vestido", "color": "rojo", "precio": 121.19, "puntuacion_rrf": 0.02482636323333826, "origen": "ambos"}, {"producto_id": 7299, "nombre": "Vestido rojo Brisa 07299", "descripcion": "Prenda vestido de color rojo, de lino, estilo bohemio, para fiesta y colecci\u00f3n Moda Brisa.", "categoria": "vestido", "color": "rojo", "precio": 125.63, "puntuacion_rrf": 0.024325827078120657, "origen": "ambos"}, {"producto_id": 6979, "nombre": "Vestido rojo Brisa 06979", "descripcion": "Prenda vestido de color rojo, de punto, estilo elegante, para fiesta y colecci\u00f3n Moda Brisa.", "categoria": "vestido", "color": "rojo", "precio": 192.23, "puntuacion_rrf": 0.021961063627730294, "origen": "ambos"}, {"producto_id": 6915, "nombre": "Vestido rojo Brisa 06915", "descripcion": "Prenda vestido de color rojo, de seda, estilo elegante, para fiesta y colecci\u00f3n Moda Brisa.", "categoria": "vestido", "color": "rojo", "precio": 168.55, "puntuacion_rrf": 0.021336644840821855, "origen": "ambos"}, {"producto_id": 7107, "nombre": "Vestido rojo Brisa 07107", "descripcion": "Prenda vestido de color rojo, de viscosa, estilo elegante, para fiesta y colecci\u00f3n Moda Brisa.", "categoria": "vestido", "color": "rojo", "precio": 54.59, "puntuacion_rrf": 0.02079759862778731, "origen": "ambos"}, {"producto_id": 7235, "nombre": "Vestido rojo Brisa 07235", "descripcion": "Prenda vestido de color rojo, de lana, estilo bohemio, para fiesta y colecci\u00f3n Moda Brisa.", "categoria": "vestido", "color": "rojo", "precio": 101.95, "puntuacion_rrf": 0.01925925925925926, "origen": "ambos"}, {"producto_id": 7363, "nombre": "Vestido rojo Brisa 07363", "descripcion": "Prenda vestido de color rojo, de denim, estilo bohemio, para fiesta y colecci\u00f3n Moda Brisa.", "categoria": "vestido", "color": "rojo", "precio": 149.31, "puntuacion_rrf": 0.018991899189918993, "origen": "ambos"}, {"producto_id": 4099, "nombre": "Vestido rojo Brisa 04099", "descripcion": "Prenda vestido de color rojo, de algodon, estilo casual, para fiesta y colecci\u00f3n Moda Brisa.", "categoria": "vestido", "color": "rojo", "precio": 51.63, "puntuacion_rrf": 0.01639344262295082, "origen": "lexico"}, {"producto_id": 72963, "nombre": "Vestido rojo Brisa 72963", "descripcion": "Prenda vestido de color rojo, de seda, estilo bohemio, para fiesta y colecci\u00f3n Moda Brisa.", "categoria": "vestido", "color": "rojo", "precio": 186.31, "puntuacion_rrf": 0.01639344262295082, "origen": "semantico"}, {"producto_id": 4163, "nombre": "Vestido rojo Brisa 04163", "descripcion": "Prenda vestido de color rojo, de lana, estilo casual, para fiesta y colecci\u00f3n Moda Brisa.", "categoria": "vestido", "color": "rojo", "precio": 75.31, "puntuacion_rrf": 0.016129032258064516, "origen": "lexico"}]

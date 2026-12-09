@@ -32,7 +32,7 @@ def conectar(usuario: str = "sys", variable_password: str = "ORACLE_PWD") -> ora
     parametros = dict(
         user=usuario,
         password=os.environ[variable_password],
-        dsn="localhost:1502/iapdb",
+        dsn=f"localhost:{os.getenv('PUERTO', '1502')}/iapdb",
     )
     if usuario.lower() == "sys":
         parametros["mode"] = oracledb.SYSDBA
