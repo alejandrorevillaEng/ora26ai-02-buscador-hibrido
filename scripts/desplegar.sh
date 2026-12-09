@@ -5,8 +5,9 @@
 #   3) PDB IAPDB (sql/00_pdb.sql)
 #   4) Vector Pool para el índice HNSW (VECTOR_MEMORY_SIZE; la primera vez reinicia la base)
 #   5) organización física y operación (sql/10_tablespaces, 15_cuentas, 18_mantenimiento) [F3]
-#   6) prompt con el código del alumno (login.sql y glogin.sql del contenedor)
-#   7) verificar.sh
+#   6) modelo de F2 (sql/20_modelo.sql)
+#   7) prompt con el código del alumno (login.sql y glogin.sql del contenedor)
+#   8) verificar.sh
 # Uso: bash scripts/desplegar.sh
 set -euo pipefail
 source "$(dirname "$0")/config.sh"
@@ -56,7 +57,15 @@ sysdba < sql/10_tablespaces.sql
 { echo "DEFINE BRISA_APP_PWD = \"$BRISA_APP_PWD\""; echo "DEFINE BRISA_OPS_PWD = \"$BRISA_OPS_PWD\""; cat sql/15_cuentas.sql; } | sysdba
 sysdba < sql/18_mantenimiento.sql
 
-echo "== 6. Prompt con el código $ALUMNO"
+echo "== 6. Modelo F2"
+modelo=$(printf 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0\nALTER SESSION SET CONTAINER = IAPDB;\nSELECT COUNT(*) FROM dba_tables WHERE owner = '\''BRISA_OWNER'\'' AND table_name IN ('\''PRODUCTOS'\'', '\''TALLAS_STOCK'\'', '\''SINONIMOS'\'', '\''CLIENTES'\'', '\''HISTORIAL_BUSQUEDAS'\'', '\''PRODUCTOS_VEC'\'', '\''PREGUNTAS_PRUEBA'\'', '\''PREGUNTAS_RELEVANTES'\'');\nEXIT\n' | sysdba 2>/dev/null | tr -d '[:space:]')
+if [ "$modelo" = "8" ]; then
+  echo "Modelo F2 ya existía"
+else
+  sysdba < sql/20_modelo.sql
+fi
+
+echo "== 7. Prompt con el código $ALUMNO"
 cat > login.sql <<SQL
 -- login.sql: GENERADO por scripts/desplegar.sh a partir de config/.env. No lo edites a mano
 DEFINE ESTUDIANTE = $ALUMNO
@@ -74,5 +83,5 @@ SET TIME ON
 REM proyecto02 fin
 SQL
 
-echo "== 7. Verificación"
+echo "== 8. Verificación"
 bash scripts/verificar.sh

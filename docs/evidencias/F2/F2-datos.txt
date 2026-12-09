@@ -1,0 +1,73 @@
+== EVIDENCIA proyecto=02 alumno=E048 hora=2026-12-09T09:52:02Z origen=F2-datos
+== EVIDENCIA contenedor=c06155c28dbd pdb=IAPDB dbid=355277038 arranque=2026-12-09T09:21:50 scn=4162528
+Semilla=42; productos=80000; preguntas=200; catalog_hash=b2b6a8f03b036bce4aca27ce6e612f5677db379649c1c6c3c50320a59bc169a4
+PRODUCTOS=80000
+TALLAS_STOCK=400000
+SINONIMOS=5
+CLIENTES=1000
+HISTORIAL_BUSQUEDAS=10000
+PRODUCTOS_VEC=80000
+PREGUNTAS_PRUEBA=200
+== 1. Espacio por tablespace (uso sobre el máximo de autoextend)
+
+TABLESPACE_N   USADO_MB  MAXIMO_MB	  PCT
+------------ ---------- ---------- ----------
+BRISA_DATOS	     53        400	 13.3
+BRISA_IA	     10        400	  2.6
+BRISA_IDX	     37        150	 24.7
+SYSAUX		    400     944371	    0
+SYSTEM		    289     944241	    0
+TEMP		      0      32768	    0
+UNDOTBS1	    713   33554432	    0
+== 2. Tamaño total de la solución (segmentos de BRISA_OWNER, límite 1 GB)
+
+MB_SOLUCION
+-----------
+	 83
+== 3. Cuentas y cuotas
+
+USERNAME     ESTADO	AUTENT	 TABLESPACE_N CUOTA
+------------ ---------- -------- ------------ -------------------------------------------
+BRISA_APP    OPEN	PASSWORD -	      sin cuota
+BRISA_OPS    OPEN	PASSWORD -	      sin cuota
+BRISA_OWNER  OPEN	NONE	 BRISA_DATOS  ilimitada
+BRISA_OWNER  OPEN	NONE	 BRISA_IA     ilimitada
+BRISA_OWNER  OPEN	NONE	 BRISA_IDX    ilimitada
+== 4. Sesiones abiertas por usuario
+
+USERNAME     ESTADO	  SESIONES
+------------ ---------- ----------
+(fondo)      ACTIVE		89
+SYS	     ACTIVE		 3
+== 5. Jobs de mantenimiento y su última ejecución
+
+JOB			     ENABL ESTADO     PROXIMA	       ULTIMA
+---------------------------- ----- ---------- ---------------- -----------------------------------------------
+BRISA_OPS.J_ESTADISTICAS     TRUE  SCHEDULED  2026-12-10 03:00
+== 6. Umbrales de alerta de espacio
+
+OBJECT_NAME  OP 	  AVISO    CRITICO
+------------ ------------ -------- --------
+BRISA_DATOS  GE 	  80 %	   90 %
+BRISA_IA     GE 	  80 %	   90 %
+BRISA_IDX    GE 	  80 %	   90 %
+== 7. Alertas activas
+== 8. Vector Pool (memoria del índice HNSW)
+
+POOL			   ASIGNADO_MB	 USADO_MB
+-------------------------- ----------- ----------
+1MB POOL			   224		0
+64KB POOL			    16		0
+PASS  contenedor oraia-02 en marcha (true)
+PASS  PDB IAPDB abierta (READWRITE)
+PASS  PDB IAPDB con estado guardado (OPEN)
+PASS  servicio iapdb en el listener (1)
+PASS  iaadmin conecta a IAPDB por el servicio (IAPDB)
+PASS  tablespaces BRISA_DATOS, BRISA_IA y BRISA_IDX (3)
+PASS  cuentas BRISA_OWNER, BRISA_APP y BRISA_OPS (3)
+PASS  BRISA_OWNER es solo de esquema (sin contraseña) (NONE)
+PASS  job de estadísticas activo (TRUE)
+PASS  alertas de espacio en los 3 tablespaces (3)
+PASS  Vector Pool configurado (VECTOR_MEMORY_SIZE > 0) (SI)
+PASS  modelo F2 de BRISA_OWNER (8 tablas) (8)
+== Entorno OK

@@ -87,3 +87,36 @@ Proyecto 02 · E054 · E048
 - **Propósito:** que la base se opere como en producción: espacio separado y limitado por tipo de dato, cuentas con el mínimo privilegio, mantenimiento automático, alertas de espacio y memoria para el índice HNSW.
 - **Qué hace:** crea los tablespaces `BRISA_DATOS`, `BRISA_IA` y `BRISA_IDX` con autoextend y un máximo. Crea `BRISA_OWNER` como cuenta solo de esquema (nadie puede entrar con ella; los objetos se crean como SYSDBA cambiando el esquema actual), `BRISA_APP` (solo puede conectarse) y `BRISA_OPS` (diccionario, jobs y estadísticas), con cuota solo para el dueño. Programa un job de estadísticas cada noche y alertas al 80 y al 90 % en cada tablespace. Pone `VECTOR_MEMORY_SIZE` a 256M en el SPFILE y reinicia, porque con 0 no se puede crear un índice HNSW (ORA-51962). `salud.sql` resume el espacio, el tamaño frente a 1 GB, las cuentas, las sesiones, los jobs, las alertas y el Vector Pool.
 - **Evidencia de ejecución:** `docs/evidencias/F3/F3-operacion.txt`.
+
+## Entrada 7 · F2 · modelo y datos
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-09
+- **Prompt (literal):**
+  > Soy Navarro (B, E048). Sigue la guía "ABD Caso 02 - Guía para la IA.md" y su sección 8 de coordinación. Estado actual: Diseño (PR #13) ya está fusionado en main. Alejandro ha abierto el PR #14 (F3, rama f3-operacion → main) y yo soy el revisor.
+  >
+  > PASO 1 · Revisar y aprobar el PR #14 (F3). Alejandro está esperando esto.
+  > 1. cd ~/ora26ai-02-buscador-hibrido && git fetch origin && git switch f3-operacion && git pull --no-rebase origin f3-operacion
+  > 2. Añade a mi config/.env las líneas BRISA_APP_PWD= y BRISA_OPS_PWD= (las contraseñas las relleno yo, no las escribas tú ni las muestres).
+  > 3. Lanza bash scripts/desplegar.sh. La primera vez reinicia la base por el Vector Pool (256M). Tiene que acabar con 11/11 PASS. Si falla algo, enséñame el error y redáctame un comentario para el PR.
+  > 4. Revisa el diff del PR #14 (gh pr diff 14) y comprueba que encaja con mis ADR-002/003: 384 dimensiones, tablespaces BRISA_DATOS/BRISA_IA/BRISA_IDX, esquema BRISA_OWNER y máximos 400/400/150 MB.
+  > 5. Propónme un comentario concreto para dejarlo en el PR (por ejemplo, el resultado de mi prueba con 11/11 PASS y alguna observación real) y dime cómo aprobarlo: Files changed → Review changes → Approve. Lo hago yo desde GitHub.
+  > 6. Redáctame el mensaje para Alejandro: «PR #14 aprobado, fusiónalo con Create a merge commit y avísame».
+  >
+  > PASO 2 · F2 Modelo y datos (Issue #3, ruta crítica). Empieza solo cuando Alejandro me diga que el #14 está fusionado.
+  > 1. git switch main && git pull --no-rebase origin main && git switch -c f2-datos
+  > 2. Sigue la guía (sección 6.B, F2):
+  >    - sql/20_modelo.sql con los objetos de BRISA_OWNER (como SYSDBA: ALTER SESSION SET CONTAINER = IAPDB; ALTER SESSION SET CURRENT_SCHEMA = BRISA_OWNER;), las tablas en BRISA_DATOS, PRODUCTOS_VEC en BRISA_IA y los índices B-tree en BRISA_IDX.
+  >    - datos/generar.py con seed 42 (primero un lote del 1 %, después los 80.000 productos), carga por lotes de 200 con COMMIT (ADR-004), estadísticas (vale con ejecutar a mano el job BRISA_OPS.J_ESTADISTICAS) y la comprobación de que todo ocupa < 1 GB (bash scripts/salud.sh, apartado 2).
+  >    - tests/preguntas.csv con las 200 preguntas, datos/README.md y la evidencia E02 con scripts/evidencia.sh.
+  >    - Integra el paso en scripts/desplegar.sh y añade comprobaciones a scripts/verificar.sh sin romper las que hay.
+  > 3. Mi entrada en docs/bitacora/u10-ia.md, al final, sin reemplazar nada (la siguiente libre; ahora mismo la última es la 6 en main).
+  > 4. Enséñame qué se va a subir y pásame los comandos de commit, push y PR (Closes #3, revisor alejandrorevillaEng, hito "H2 - F1-F4"). Los ejecuto yo.
+  > 5. Cuando esté abierto, redáctame el mensaje para Alejandro con el número del PR y cómo probarlo.
+  >
+  > Reglas: nunca push --force ni rebase. Los commits y los PR los hago yo. Avísame antes de subir cualquier cosa. Si git da un conflicto, para y enséñamelo.
+- **Código / acción recibida:** `sql/20_modelo.sql`, `datos/generar.py`, `datos/README.md`, `tests/preguntas.csv`, `scripts/desplegar.sh`, `docs/evidencias/F2/F2-datos.txt` y esta entrada.
+- **Dónde se usó:** F2, rama `f2-datos`, modelo, generador, carga y evidencia E02.
+- **Propósito:** crear el modelo reproducible de BRISA_OWNER, cargar los datos sintéticos requeridos y comprobar volumen, tamaño y determinismo antes de F4.
+- **Qué hace:** crea las tablas de negocio, historial, preguntas y vectores en sus tablespaces; genera 80.000 productos, 400.000 filas de tallas/stock, 1.000 clientes, 10.000 búsquedas y 200 preguntas con semilla 42; carga con `executemany()` y COMMIT por lote; ejecuta estadísticas y registra el hash del catálogo.
+- **Evidencia de ejecución:** `docs/evidencias/F2/F2-datos.txt`, con cabecera generada desde `IAPDB` y recuentos/tamaño de la solución.

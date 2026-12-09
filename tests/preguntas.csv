@@ -1,0 +1,201 @@
+pregunta_id,consulta,tipo,talla,esperados
+1,vestido rojo de fiesta,normal,,3
+2,pantalon vaquro azl,errata,M,2
+3,cazadora,sinonimo,L,4
+4,camiseta,limite,,"1,2,3"
+5,producto sin stock,trampa,S,0
+6,pantalon vaquro 5,errata,XS,486
+7,pantalon vaquro 6,errata,S,583
+8,pantalon vaquro 7,errata,M,680
+9,pantalon vaquro 8,errata,L,777
+10,pantalon vaquro 9,errata,XL,874
+11,pantalon vaquro 10,errata,XS,971
+12,pantalon vaquro 11,errata,S,1068
+13,pantalon vaquro 12,errata,M,1165
+14,pantalon vaquro 13,errata,L,1262
+15,pantalon vaquro 14,errata,XL,1359
+16,pantalon vaquro 15,errata,XS,1456
+17,pantalon vaquro 16,errata,S,1553
+18,pantalon vaquro 17,errata,M,1650
+19,pantalon vaquro 18,errata,L,1747
+20,pantalon vaquro 19,errata,XL,1844
+21,pantalon vaquro 20,errata,XS,1941
+22,pantalon vaquro 21,errata,S,2038
+23,pantalon vaquro 22,errata,M,2135
+24,pantalon vaquro 23,errata,L,2232
+25,pantalon vaquro 24,errata,XL,2329
+26,pantalon vaquro 25,errata,XS,2426
+27,pantalon vaquro 26,errata,S,2523
+28,pantalon vaquro 27,errata,M,2620
+29,pantalon vaquro 28,errata,L,2717
+30,pantalon vaquro 29,errata,XL,2814
+31,pantalon vaquro 30,errata,XS,2911
+32,pantalon vaquro 31,errata,S,3008
+33,pantalon vaquro 32,errata,M,3105
+34,pantalon vaquro 33,errata,L,3202
+35,pantalon vaquro 34,errata,XL,3299
+36,pantalon vaquro 35,errata,XS,3396
+37,pantalon vaquro 36,errata,S,3493
+38,pantalon vaquro 37,errata,M,3590
+39,pantalon vaquro 38,errata,L,3687
+40,pantalon vaquro 39,errata,XL,3784
+41,pantalon vaquro 40,errata,XS,3881
+42,pantalon vaquro 41,errata,S,3978
+43,pantalon vaquro 42,errata,M,4075
+44,pantalon vaquro 43,errata,L,4172
+45,pantalon vaquro 44,errata,XL,4269
+46,cazadora para mujer 45,sinonimo,XS,4366
+47,cazadora para mujer 46,sinonimo,S,4463
+48,cazadora para mujer 47,sinonimo,M,4560
+49,cazadora para mujer 48,sinonimo,L,4657
+50,cazadora para mujer 49,sinonimo,XL,4754
+51,cazadora para mujer 50,sinonimo,XS,4851
+52,cazadora para mujer 51,sinonimo,S,4948
+53,cazadora para mujer 52,sinonimo,M,5045
+54,cazadora para mujer 53,sinonimo,L,5142
+55,cazadora para mujer 54,sinonimo,XL,5239
+56,cazadora para mujer 55,sinonimo,XS,5336
+57,cazadora para mujer 56,sinonimo,S,5433
+58,cazadora para mujer 57,sinonimo,M,5530
+59,cazadora para mujer 58,sinonimo,L,5627
+60,cazadora para mujer 59,sinonimo,XL,5724
+61,cazadora para mujer 60,sinonimo,XS,5821
+62,cazadora para mujer 61,sinonimo,S,5918
+63,cazadora para mujer 62,sinonimo,M,6015
+64,cazadora para mujer 63,sinonimo,L,6112
+65,cazadora para mujer 64,sinonimo,XL,6209
+66,cazadora para mujer 65,sinonimo,XS,6306
+67,cazadora para mujer 66,sinonimo,S,6403
+68,cazadora para mujer 67,sinonimo,M,6500
+69,cazadora para mujer 68,sinonimo,L,6597
+70,cazadora para mujer 69,sinonimo,XL,6694
+71,cazadora para mujer 70,sinonimo,XS,6791
+72,cazadora para mujer 71,sinonimo,S,6888
+73,cazadora para mujer 72,sinonimo,M,6985
+74,cazadora para mujer 73,sinonimo,L,7082
+75,cazadora para mujer 74,sinonimo,XL,7179
+76,cazadora para mujer 75,sinonimo,XS,7276
+77,cazadora para mujer 76,sinonimo,S,7373
+78,cazadora para mujer 77,sinonimo,M,7470
+79,cazadora para mujer 78,sinonimo,L,7567
+80,cazadora para mujer 79,sinonimo,XL,7664
+81,cazadora para mujer 80,sinonimo,XS,7761
+82,cazadora para mujer 81,sinonimo,S,7858
+83,cazadora para mujer 82,sinonimo,M,7955
+84,cazadora para mujer 83,sinonimo,L,8052
+85,cazadora para mujer 84,sinonimo,XL,8149
+86,abrigo beige 85,normal,,8246
+87,sudadera gris 86,normal,,8343
+88,camisa rosa 87,normal,,8440
+89,camiseta rojo 88,normal,,8537
+90,pantalon azul 89,normal,,8634
+91,vestido negro 90,normal,,8731
+92,chaqueta verde 91,normal,,8828
+93,falda blanco 92,normal,,8925
+94,abrigo beige 93,normal,,9022
+95,sudadera gris 94,normal,,9119
+96,camisa rosa 95,normal,,9216
+97,camiseta rojo 96,normal,,9313
+98,pantalon azul 97,normal,,9410
+99,vestido negro 98,normal,,9507
+100,chaqueta verde 99,normal,,9604
+101,falda blanco 100,normal,,9701
+102,abrigo beige 101,normal,,9798
+103,sudadera gris 102,normal,,9895
+104,camisa rosa 103,normal,,9992
+105,camiseta rojo 104,normal,,10089
+106,pantalon azul 105,normal,,10186
+107,vestido negro 106,normal,,10283
+108,chaqueta verde 107,normal,,10380
+109,falda blanco 108,normal,,10477
+110,abrigo beige 109,normal,,10574
+111,sudadera gris 110,normal,,10671
+112,camisa rosa 111,normal,,10768
+113,camiseta rojo 112,normal,,10865
+114,pantalon azul 113,normal,,10962
+115,vestido negro 114,normal,,11059
+116,chaqueta verde 115,normal,,11156
+117,falda blanco 116,normal,,11253
+118,abrigo beige 117,normal,,11350
+119,sudadera gris 118,normal,,11447
+120,camisa rosa 119,normal,,11544
+121,camiseta rojo 120,normal,,11641
+122,pantalon azul 121,normal,,11738
+123,vestido negro 122,normal,,11835
+124,chaqueta verde 123,normal,,11932
+125,falda blanco 124,normal,,12029
+126,abrigo beige 125,normal,,12126
+127,sudadera gris 126,normal,,12223
+128,camisa rosa 127,normal,,12320
+129,camiseta rojo 128,normal,,12417
+130,pantalon azul 129,normal,,12514
+131,vestido negro 130,normal,,12611
+132,chaqueta verde 131,normal,,12708
+133,falda blanco 132,normal,,12805
+134,abrigo beige 133,normal,,12902
+135,sudadera gris 134,normal,,12999
+136,camisa rosa 135,normal,,13096
+137,camiseta rojo 136,normal,,13193
+138,pantalon azul 137,normal,,13290
+139,vestido negro 138,normal,,13387
+140,chaqueta verde 139,normal,,13484
+141,falda blanco 140,normal,,13581
+142,abrigo beige 141,normal,,13678
+143,sudadera gris 142,normal,,13775
+144,camisa rosa 143,normal,,13872
+145,camiseta rojo 144,normal,,13969
+146,pantalon azul 145,normal,,14066
+147,vestido negro 146,normal,,14163
+148,chaqueta verde 147,normal,,14260
+149,falda blanco 148,normal,,14357
+150,abrigo beige 149,normal,,14454
+151,sudadera gris 150,normal,,14551
+152,camisa rosa 151,normal,,14648
+153,camiseta rojo 152,normal,,14745
+154,pantalon azul 153,normal,,14842
+155,vestido negro 154,normal,,14939
+156,chaqueta verde 155,normal,,15036
+157,falda blanco 156,normal,,15133
+158,abrigo beige 157,normal,,15230
+159,sudadera gris 158,normal,,15327
+160,camisa rosa 159,normal,,15424
+161,camiseta rojo 160,normal,,15521
+162,pantalon azul 161,normal,,15618
+163,vestido negro 162,normal,,15715
+164,chaqueta verde 163,normal,,15812
+165,falda blanco 164,normal,,15909
+166,abrigo beige 165,normal,,16006
+167,sudadera gris 166,normal,,16103
+168,camisa rosa 167,normal,,16200
+169,camiseta rojo 168,normal,,16297
+170,pantalon azul 169,normal,,16394
+171,vestido negro 170,normal,,16491
+172,chaqueta verde 171,normal,,16588
+173,falda blanco 172,normal,,16685
+174,abrigo beige 173,normal,,16782
+175,sudadera gris 174,normal,,16879
+176,camisa rosa 175,normal,,16976
+177,camiseta rojo 176,normal,,17073
+178,pantalon azul 177,normal,,17170
+179,vestido negro 178,normal,,17267
+180,chaqueta verde 179,normal,,17364
+181,falda blanco 180,normal,,17461
+182,abrigo beige 181,normal,,17558
+183,sudadera gris 182,normal,,17655
+184,camisa rosa 183,normal,,17752
+185,camiseta rojo 184,normal,,17849
+186,pantalon azul 185,normal,,17946
+187,vestido negro 186,normal,,18043
+188,chaqueta verde 187,normal,,18140
+189,falda blanco 188,normal,,18237
+190,abrigo beige 189,normal,,18334
+191,sudadera gris 190,normal,,18431
+192,camisa rosa 191,normal,,18528
+193,camiseta rojo 192,normal,,18625
+194,pantalon azul 193,normal,,18722
+195,vestido negro 194,normal,,18819
+196,chaqueta verde 195,normal,,18916
+197,falda blanco 196,normal,,19013
+198,abrigo beige 197,normal,,19110
+199,sudadera gris 198,normal,,19207
+200,camisa rosa 199,normal,,19304
