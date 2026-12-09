@@ -7,6 +7,7 @@
 #   5) organización física y operación (sql/10_tablespaces, 15_cuentas, 18_mantenimiento) [F3]
 #  5b) continuidad: FRA en el volumen, Flashback y política de RMAN (sql/80_continuidad, rman_configurar) [F8]
 #   6) modelo de F2 (sql/20_modelo.sql)
+#  6b) seguridad: roles, usuarios de prueba, auditoría y permisos sobre objetos (sql/70, 75, 72) [F7]
 #   7) prompt con el código del alumno (login.sql y glogin.sql del contenedor)
 #   8) verificar.sh
 # Uso: bash scripts/desplegar.sh
@@ -14,6 +15,7 @@ set -euo pipefail
 source "$(dirname "$0")/config.sh"
 : "${ORACLE_PWD:?Falta ORACLE_PWD en config/.env}" "${IAADMIN_PWD:?Falta IAADMIN_PWD en config/.env}"
 : "${BRISA_APP_PWD:?Falta BRISA_APP_PWD en config/.env}" "${BRISA_OPS_PWD:?Falta BRISA_OPS_PWD en config/.env}"
+: "${PRUEBAS_PWD:?Falta PRUEBAS_PWD en config/.env (usuarios de prueba de F7)}"
 VECTOR_POOL=256M   # ADR-001: ~123 MB de vectores (80.000 x 384 x 4 B) más el grafo HNSW
 
 esperar_base() {
@@ -73,6 +75,11 @@ else
   echo "Modelo F2 incompleto ($modelo/8 tablas); no intento recrearlo automáticamente" >&2
   exit 1
 fi
+
+echo "== 6b. Seguridad: roles por actor, usuarios de prueba, auditoría y permisos (F7)"
+{ echo "DEFINE PRUEBAS_PWD = \"$PRUEBAS_PWD\""; cat sql/70_roles.sql; } | sysdba
+sysdba < sql/75_auditoria.sql
+sysdba < sql/72_permisos.sql   # va después del modelo F2; lo que dependa de F4 sale como PEND
 
 echo "== 7. Prompt con el código $ALUMNO"
 cat > login.sql <<SQL

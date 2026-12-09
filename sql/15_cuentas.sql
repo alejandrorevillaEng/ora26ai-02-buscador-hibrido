@@ -8,8 +8,10 @@
 --                llegan en F7 con los roles por actor (ADR-005).
 --   BRISA_OPS:   operación: diccionario, jobs de mantenimiento y estadísticas.
 WHENEVER SQLERROR EXIT FAILURE
-SET SERVEROUTPUT ON FEEDBACK OFF VERIFY OFF
+SET FEEDBACK OFF VERIFY OFF
 ALTER SESSION SET CONTAINER = IAPDB;
+-- SERVEROUTPUT después del cambio de contenedor: si va antes, no se ven los mensajes
+SET SERVEROUTPUT ON
 
 DECLARE
   FUNCTION existe(p_usuario VARCHAR2) RETURN BOOLEAN IS

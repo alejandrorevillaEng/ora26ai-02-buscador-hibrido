@@ -1,0 +1,62 @@
+== EVIDENCIA proyecto=02 alumno=E054 hora=2026-12-09T10:43:44Z origen=F7-acceso
+== EVIDENCIA contenedor=ab26adbcf750 pdb=IAPDB dbid=177146872 arranque=2026-12-08T20:33:58 scn=3264269
+== 1. Pruebas de acceso (10 permitidas y 10 denegadas)
+PASS   1 · CATALOGO1   · el catálogo lee productos                           · esperado OK       ·  80000
+PASS   2 · CATALOGO1   · el catálogo cambia el stock de una talla            · esperado OK       · 1 row updated.
+PASS   3 · CATALOGO2   · el catálogo da de alta un sinónimo                 · esperado OK       · 1 row created.
+PASS   4 · CATALOGO3   · el catálogo mantiene la tabla de vectores           · esperado OK       ·  80000
+PASS   5 · ANALISTA1   · el analista lee la vista de agregados                · esperado OK       ·  1600
+PASS   6 · ANALISTA2   · el analista ve qué búsquedas fallan                · esperado OK       · consulta sintetica 97
+PASS   7 · CLIENTE1    · el cliente web puede conectarse                      · esperado OK       · CLIENTE1
+PASS   8 · BRISA_APP   · la aplicación puede conectarse con el rol de cliente · esperado OK       · ROL_CLIENTE
+PASS   9 · BRISA_OPS   · operación consulta los jobs de mantenimiento        · esperado OK       · J_ESTADISTICAS TRUE
+PASS  10 · BRISA_OPS   · operación ejecuta la purga del historial (6 meses)  · esperado OK       · sin filas
+PASS  11 · ANALISTA1   · el analista NO lee el historial identificado         · esperado DENEGADO · ORA-00942
+PASS  12 · ANALISTA3   · el analista NO lee los clientes                      · esperado DENEGADO · ORA-00942
+PASS  13 · ANALISTA2   · el analista NO modifica productos                    · esperado DENEGADO · ORA-00942
+PASS  14 · CATALOGO1   · el catálogo NO lee el historial                     · esperado DENEGADO · ORA-00942
+PASS  15 · CATALOGO3   · el catálogo NO borra el historial                   · esperado DENEGADO · ORA-00942
+PASS  16 · CATALOGO2   · el catálogo NO borra tablas                         · esperado DENEGADO · ORA-01031
+PASS  17 · CLIENTE1    · el cliente NO lee las tablas directamente            · esperado DENEGADO · ORA-00942
+PASS  18 · CLIENTE2    · el cliente NO lee el historial de otros              · esperado DENEGADO · ORA-00942
+PASS  19 · BRISA_APP   · la aplicación NO lee el historial                   · esperado DENEGADO · ORA-00942
+PASS  20 · BRISA_OWNER · nadie inicia sesión como dueño de los objetos      · esperado DENEGADO · ORA-01017
+
+== 2. Data Redaction: aunque alguien recibiera un SELECT por error, no vería quién buscó
+busqueda 1						   0
+consulta sintetica 1
+busqueda 2						   0
+consulta sintetica 2
+busqueda 3						   0
+consulta sintetica 3
+(GRANT temporal a CATALOGO1 retirado. cliente_id real: 1, 2 y 3; con Redaction se ve 0)
+
+== 3. Rastro en UNIFIED_AUDIT_TRAIL de estas pruebas (últimos 15 min)
+Accesos de los actores (sin SYS):
+
+USUARIO      ACCION   OBJETO		   POLITICA		    CODIGO	VECES
+------------ -------- -------------------- ------------------------ ------ ----------
+ANALISTA1    SELECT   HISTORIAL_BUSQUEDAS  BRISA_LECTURA_HISTORIAL	 0	    2
+ANALISTA1    SELECT   HISTORIAL_BUSQUEDAS  BRISA_LECTURA_HISTORIAL    2004	    2
+ANALISTA2    SELECT   HISTORIAL_BUSQUEDAS  BRISA_LECTURA_HISTORIAL	 0	    2
+BRISA_APP    SELECT   HISTORIAL_BUSQUEDAS  BRISA_LECTURA_HISTORIAL    2004	    2
+BRISA_OPS    SELECT   HISTORIAL_BUSQUEDAS  BRISA_LECTURA_HISTORIAL	 0	    3
+BRISA_OWNER  LOGON			   ORA_LOGON_FAILURES	      1017	    2
+CATALOGO1    SELECT   HISTORIAL_BUSQUEDAS  BRISA_LECTURA_HISTORIAL	 0	    2
+CATALOGO1    SELECT   HISTORIAL_BUSQUEDAS  BRISA_LECTURA_HISTORIAL    2004	    2
+CLIENTE2     SELECT   HISTORIAL_BUSQUEDAS  BRISA_LECTURA_HISTORIAL    2004	    2
+
+Resumen de lo registrado para SYS (despliegue y demostración de Redaction):
+
+ACCION	       POLITICA 		     VECES
+-------------- ------------------------ ----------
+CREATE INDEX   BRISA_DDL			13
+CREATE TABLE   BRISA_DDL			 8
+SELECT	       BRISA_LECTURA_HISTORIAL		 5
+ALTER USER     BRISA_PRIVILEGIOS		23
+GRANT	       BRISA_PRIVILEGIOS		53
+REVOKE	       BRISA_PRIVILEGIOS		 2
+(código 0 = permitido; 2004 = acceso denegado y registrado; 1017 = inicio de sesión rechazado.
+ Leer la vista de agregados queda registrado como SELECT sobre HISTORIAL_BUSQUEDAS, la tabla de debajo.)
+
+== Resultado: 20 PASS · 0 FAIL de 20

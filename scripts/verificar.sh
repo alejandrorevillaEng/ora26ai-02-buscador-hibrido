@@ -46,6 +46,12 @@ comprobar "Vector Pool configurado (VECTOR_MEMORY_SIZE > 0)" "$vp" "SI"
 comprobar "modelo F2 de BRISA_OWNER (8 tablas)" \
   "$(enpdb "SELECT COUNT(*) FROM dba_tables WHERE owner = 'BRISA_OWNER' AND table_name IN ('PRODUCTOS','TALLAS_STOCK','SINONIMOS','CLIENTES','HISTORIAL_BUSQUEDAS','PRODUCTOS_VEC','PREGUNTAS_PRUEBA','PREGUNTAS_RELEVANTES');")" "8"
 
+# F7 · seguridad (ADR-005)
+comprobar "roles ROL_CLIENTE, ROL_CATALOGO y ROL_ANALISTA" "$(enpdb "SELECT COUNT(*) FROM dba_roles WHERE role IN ('ROL_CLIENTE','ROL_CATALOGO','ROL_ANALISTA');")" "3"
+comprobar "9 usuarios de prueba (3 por actor)" "$(enpdb "SELECT COUNT(*) FROM dba_role_privs WHERE granted_role IN ('ROL_CLIENTE','ROL_CATALOGO','ROL_ANALISTA') AND REGEXP_LIKE(grantee, '^(CLIENTE|CATALOGO|ANALISTA)[1-3]$');")" "9"
+comprobar "auditoría de DDL, privilegios y logons fallidos activa" "$(enpdb "SELECT COUNT(DISTINCT policy_name) FROM audit_unified_enabled_policies WHERE policy_name IN ('BRISA_DDL','BRISA_PRIVILEGIOS','ORA_LOGON_FAILURES');")" "3"
+comprobar "purga de auditoría a 90 días programada" "$(enpdb "SELECT COUNT(*) FROM dba_audit_mgmt_cleanup_jobs WHERE job_name = 'BRISA_PURGA_AUDITORIA' AND job_status = 'ENABLED';")" "1"
+
 # F8 · continuidad (ADR-006)
 comprobar "base en ARCHIVELOG" "$(consulta "SELECT log_mode FROM v\$database;")" "ARCHIVELOG"
 comprobar "FRA dentro del volumen" "$(consulta "SELECT value FROM v\$parameter WHERE name = 'db_recovery_file_dest';")" "/opt/oracle/oradata/fra"
