@@ -184,3 +184,15 @@ Proyecto 02 · E054 · E048
 - **Propósito:** demostrar con pruebas que fallarían si alguien rompiera el control que cada actor tiene solo lo que necesita (ADR-005), y dejar rastro de los accesos al dato personal.
 - **Qué hace:** ejecuta 20 sentencias, cada una conectada como el actor correspondiente (CATALOGO1–3, ANALISTA1–3, CLIENTE1–2, BRISA_APP, BRISA_OPS y BRISA_OWNER), y compara el resultado con el esperado. 10 deben funcionar: el catálogo lee y modifica productos, stock, sinónimos y vectores; el analista lee la vista de agregados; la app y el cliente se conectan; operación consulta los jobs y lanza la purga. Otras 10 deben fallar: nadie salvo operación toca el historial, el analista no ve clientes ni cambia productos, el catálogo no borra tablas, el cliente no lee tablas y `BRISA_OWNER` no entra. Después da un SELECT temporal a CATALOGO1 para enseñar que Redaction le muestra `cliente_id` = 0 y lo retira, y resume `UNIFIED_AUDIT_TRAIL`: lecturas permitidas (código 0), intentos denegados registrados (2004) y el inicio de sesión rechazado del dueño (1017).
 - **Evidencia de ejecución:** `docs/evidencias/F7/F7-acceso.txt`, 20 PASS y 0 FAIL.
+
+## Entrada 13 · F6 · herramienta de carga y E06 provisional
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-09
+- **Prompt (literal):**
+  > f6
+- **Código / acción recibida:** `scripts/carga.py`, `scripts/carga.sh`, la evidencia `docs/evidencias/F6/F6-carga-provisional.txt` y el apartado «Medido en F6» de ADR-004. La IA ejecutó la carga en el contenedor del alumno (niveles de 1 a 75 sesiones y el conflicto con el catálogo), que dejó el catálogo exactamente como estaba.
+- **Dónde se usó:** F6, implementando ADR-004, antes de que exista `BUSCAR` (F4).
+- **Propósito:** tener la medición de concurrencia lista para CA3 y CA4, y saber desde ya dónde está el límite de la plataforma.
+- **Qué hace:** lanza N sesiones que buscan sin pausa durante unos segundos y mide p50, p95, máximo y búsquedas/s. Cada 0,5 s muestrea `V$SESSION` para contar las búsquedas que esperan un bloqueo de fila (`enq: TX`) y la espera principal. Con `--conflicto`, CATALOGO2 actualiza a la vez 2.000 productos en lotes de 200 con COMMIT, en orden de `producto_id` (precio, y stock a 0 en la mitad). Cada búsqueda con talla se comprueba con `AS OF SCN` para CA4, y se mide el undo (`undo change vector size`) y los ORA-01555. Al terminar restaura los valores originales. Tiene un modo provisional (consulta filtrada como CATALOGO1) y otro `buscar` (procedimiento de F4 como BRISA_APP, con la llamada en `SQL_BUSCAR` para ajustarla a su firma).
+- **Evidencia de ejecución:** `docs/evidencias/F6/F6-carga-provisional.txt`: 0 bloqueos de fila, CA4 con 0 de 1.252 y el límite de CPU a partir de ~10 sesiones (`resmgr:cpu quantum`).

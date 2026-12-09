@@ -42,3 +42,12 @@ Las búsquedas solo leen; la actualización escribe en las filas que esas mismas
 - `scripts/carga.sh` con 1, 25, 50 y más sesiones, hasta encontrar el punto de rotura del p95.
 - Conflicto provocado a propósito: `carga.sh` con 50 sesiones y, a la vez, la actualización de los 2.000 productos. Se observa en `V$SESSION` (`BLOCKING_SESSION`, `EVENT`) que ninguna búsqueda queda bloqueada.
 - Evidencia E06 y gráfica de usuarios frente a p95. `aceptacion.sh` → **CA3** (p95 < 200 ms con 50) y **CA4** (0 productos sin stock en los resultados).
+
+## Medido en F6 (2026-12-09, modo provisional)
+
+Con `scripts/carga.sh` en modo provisional (una consulta filtrada sin IA, mientras no existe `BUSCAR`), la E06 provisional (`docs/evidencias/F6/F6-carga-provisional.txt`) da:
+
+- **0 sesiones esperando un bloqueo de fila** en todos los niveles, también con la actualización de 2.000 productos en marcha. El catálogo hizo sus 10 lotes sin esperar nunca, generó 0,52 MB de undo y no apareció ningún ORA-01555.
+- **CA4:** 1.252 búsquedas con talla comprobadas con `AS OF SCN` y 0 productos sin stock. La actualización solo baja el stock a 0 (nunca lo sube), así que la comprobación no da falsos positivos.
+- **El límite es la CPU.** El rendimiento máximo llega con ~10 sesiones (116 búsquedas/s). A partir de ahí solo crece la cola, y la espera principal es `resmgr:cpu quantum` (Oracle Free limita la base a 2 CPU).
+- **Consecuencia para F4/F5 (ADR-003):** 50 sesiones buscando sin pausa con p95 < 200 ms suponen unas 250 búsquedas/s, es decir, **≤ 8 ms de CPU por búsqueda** con 2 CPU. Este presupuesto lo tiene que cumplir `BUSCAR`. La E06 definitiva, con CA3 y CA4, se repetirá con `--modo buscar`.
