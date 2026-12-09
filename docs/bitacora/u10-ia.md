@@ -156,3 +156,13 @@ Proyecto 02 · E054 · E048
 - **Propósito:** tener desde ahora el script final que da PASS/FAIL por criterio, para que cada fase sepa qué tiene que entregar y cómo se va a comprobar.
 - **Qué hace:** primero exige que `verificar.sh` dé todo PASS. Después, para CA1–CA6, ejecuta `tests/caN.sh`, toma el número de la última línea y lo compara con el umbral del caso (recall ≥ 90 %, sin resultados < 5 %, p95 < 200 ms, 0 filas sin stock o sin talla, RTO ≤ 60 min y +20 puntos frente a la léxica). Si el script de un criterio aún no existe, lo marca PEND. Solo sale con 0 si los 6 dan PASS.
 - **Evidencia de ejecución:** se generará en la fase de aceptación, con `scripts/evidencia.sh aceptacion bash scripts/aceptacion.sh`. Hoy da 0 PASS, 0 FAIL y 6 PENDIENTES, con el entorno en 14/14.
+
+## Entrada 11 · F4 · embeddings e indice hibrido
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-09
+- **Codigo / accion recibida:** `datos/embeddings.py`, `datos/buscar.py`, `sql/30_ia.sql` y `sql/40_busqueda.sql`.
+- **Donde se uso:** F4, generacion de vectores y consulta hibrida.
+- **Proposito:** cargar los 80.000 embeddings MiniLM de 384 dimensiones, crear Oracle Text y HNSW, y combinar las dos ramas mediante RRF con `k=60`.
+- **Que hace:** `embeddings.py` carga por bloques reanudables y confirma cada bloque. `buscar.py` genera el vector de la consulta. `BUSCADOR_API.BUSCAR_HIBRIDA` recibe ese vector, obtiene hasta 50 candidatos lexicos y semanticos, aplica talla y stock, y devuelve los 10 primeros con `producto_id` como primera columna.
+- **Evidencia de ejecucion:** `80000/80000` filas con embedding; `IX_PRODUCTOS_TEXT` y `IX_PRODUCTOS_HNSW` en estado `VALID`; busqueda real con talla `M` devuelve 10 filas y una talla inexistente devuelve 0 filas.
