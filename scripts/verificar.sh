@@ -42,5 +42,9 @@ comprobar "alertas de espacio en los 3 tablespaces" \
 vp=$(consulta "SELECT CASE WHEN TO_NUMBER(value) > 0 THEN 'SI' ELSE 'NO' END FROM v\$parameter WHERE name = 'vector_memory_size';")
 comprobar "Vector Pool configurado (VECTOR_MEMORY_SIZE > 0)" "$vp" "SI"
 
+# F2 · modelo de datos (los recuentos se comprueban en la evidencia E02)
+comprobar "modelo F2 de BRISA_OWNER (8 tablas)" \
+  "$(enpdb "SELECT COUNT(*) FROM dba_tables WHERE owner = 'BRISA_OWNER' AND table_name IN ('PRODUCTOS','TALLAS_STOCK','SINONIMOS','CLIENTES','HISTORIAL_BUSQUEDAS','PRODUCTOS_VEC','PREGUNTAS_PRUEBA','PREGUNTAS_RELEVANTES');")" "8"
+
 [ $fallos -eq 0 ] && echo "== Entorno OK" || echo "== $fallos comprobación(es) fallida(s)"
 exit $((fallos > 0))
