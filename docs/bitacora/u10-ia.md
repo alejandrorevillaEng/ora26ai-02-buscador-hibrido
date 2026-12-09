@@ -62,7 +62,19 @@ Proyecto 02 · E054 · E048
 - **Qué hace:** son documentos, no código. La matriz une cada cifra, RF y CA con su decisión y el ADR que la justifica, y deja la evidencia pendiente hasta su fase. La arquitectura muestra dónde vive cada cosa (tablespaces, esquemas y roles), el camino de una búsqueda (léxica + semántica → RRF → filtros) y qué entra y sale de cada fase.
 - **Evidencia de ejecución:** no aplica (documentos). Los diagramas Mermaid se ven renderizados en GitHub.
 
-## Entrada 5 · F3 · organización física y operación
+## Entrada 5 · Diseño · ADR-002 y ADR-003
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-08
+- **Prompt (literal):**
+  > acepto las recomendaciones
+- **Código / acción recibida:** `docs/adr/ADR-002-solucion-ia.md`, `docs/adr/ADR-003-rendimiento.md`, y ajustes de `docs/matriz.md`, `docs/arquitectura.md` y esta bitácora.
+- **Dónde se usó:** Parte B, Diseño (hito H1, rama `diseno`).
+- **Propósito:** documentar las decisiones de IA y rendimiento aceptadas por el alumno antes de comenzar F2.
+- **Qué hace:** fija embeddings multilingües de 384 dimensiones sobre nombre y descripción, HNSW, RRF equilibrado con `k=60`, filtros adaptativos en la consulta híbrida, índices B-tree mínimos, estadísticas tras cambios relevantes y selección medida de `TARGET ACCURACY`.
+- **Evidencia de ejecución:** no aplica (documentos); el diff de la rama contiene los cambios.
+
+## Entrada 6 · F3 · organización física y operación
 
 - **Alumno:** E054
 - **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-08
@@ -76,7 +88,7 @@ Proyecto 02 · E054 · E048
 - **Qué hace:** crea los tablespaces `BRISA_DATOS`, `BRISA_IA` y `BRISA_IDX` con autoextend y un máximo. Crea `BRISA_OWNER` como cuenta solo de esquema (nadie puede entrar con ella; los objetos se crean como SYSDBA cambiando el esquema actual), `BRISA_APP` (solo puede conectarse) y `BRISA_OPS` (diccionario, jobs y estadísticas), con cuota solo para el dueño. Programa un job de estadísticas cada noche y alertas al 80 y al 90 % en cada tablespace. Pone `VECTOR_MEMORY_SIZE` a 256M en el SPFILE y reinicia, porque con 0 no se puede crear un índice HNSW (ORA-51962). `salud.sql` resume el espacio, el tamaño frente a 1 GB, las cuentas, las sesiones, los jobs, las alertas y el Vector Pool.
 - **Evidencia de ejecución:** `docs/evidencias/F3/F3-operacion.txt`.
 
-## Entrada 6 · F8 (primera parte) · ARCHIVELOG, FRA, RMAN y runbook
+## Entrada 7 · F8 (primera parte) · ARCHIVELOG, FRA, RMAN y runbook
 
 - **Alumno:** E054
 - **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-08

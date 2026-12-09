@@ -1,5 +1,5 @@
-== EVIDENCIA proyecto=02 alumno=E054 hora=2026-12-08T20:35:15Z origen=F3-operacion
-== EVIDENCIA contenedor=ab26adbcf750 pdb=IAPDB dbid=177146872 arranque=2026-12-08T20:33:58 scn=3137251
+== EVIDENCIA proyecto=02 alumno=E054 hora=2026-12-08T21:08:17Z origen=F3-operacion
+== EVIDENCIA contenedor=ab26adbcf750 pdb=IAPDB dbid=177146872 arranque=2026-12-08T20:33:58 scn=3146901
 
 ## 1. Segunda ejecución de desplegar.sh (se puede repetir sin errores)
 == 1. Contenedor oraia-02
@@ -35,6 +35,7 @@ JOB_NAME	 STATUS     INICIO		RUN_DURATION
 ---------------- ---------- ------------------- ---------------------------------------------------------------------------
 J_ESTADISTICAS	 SUCCEEDED  2026-12-08 20:34:29 +000 00:00:01
 J_ESTADISTICAS	 SUCCEEDED  2026-12-08 20:35:02 +000 00:00:01
+J_ESTADISTICAS	 SUCCEEDED  2026-12-08 21:08:01 +000 00:00:01
 
 ## 3. BRISA_OWNER no puede iniciar sesión (cuenta solo de esquema)
 ORA-01017: invalid credential or not authorized; logon denied
@@ -44,13 +45,13 @@ ORA-01017: invalid credential or not authorized; logon denied
 
 TABLESPACE_N   USADO_MB  MAXIMO_MB	  PCT
 ------------ ---------- ---------- ----------
-BRISA_DATOS	      6        600	    1
-BRISA_IA	      6        600	    1
-BRISA_IDX	      6        300	    2
-SYSAUX		    402     947709	    0
-SYSTEM		    289     947569	    0
+BRISA_DATOS	      6        400	  1.5
+BRISA_IA	      6        400	  1.5
+BRISA_IDX	      6        150	    4
+SYSAUX		    403     938685	    0
+SYSTEM		    289     938545	    0
 TEMP		      0      32768	    0
-UNDOTBS1	     19   33554432	    0
+UNDOTBS1	     20   33554432	    0
 == 2. Tamaño total de la solución (segmentos de BRISA_OWNER, límite 1 GB)
 
 MB_SOLUCION
@@ -69,13 +70,13 @@ BRISA_OWNER  OPEN	NONE	 BRISA_IDX    ilimitada
 
 USERNAME     ESTADO	  SESIONES
 ------------ ---------- ----------
-(fondo)      ACTIVE		97
+(fondo)      ACTIVE		90
 SYS	     ACTIVE		 2
 == 5. Jobs de mantenimiento y su última ejecución
 
 JOB			     ENABL ESTADO     PROXIMA	       ULTIMA
 ---------------------------- ----- ---------- ---------------- -----------------------------------------------
-BRISA_OPS.J_ESTADISTICAS     TRUE  SCHEDULED  2026-12-09 03:00 SUCCEEDED 2026-12-08 20:35
+BRISA_OPS.J_ESTADISTICAS     TRUE  SCHEDULED  2026-12-09 03:00 SUCCEEDED 2026-12-08 21:08
 == 6. Umbrales de alerta de espacio
 
 OBJECT_NAME  OP 	  AVISO    CRITICO
