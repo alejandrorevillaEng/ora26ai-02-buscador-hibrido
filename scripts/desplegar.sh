@@ -61,8 +61,11 @@ echo "== 6. Modelo F2"
 modelo=$(printf 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0\nALTER SESSION SET CONTAINER = IAPDB;\nSELECT COUNT(*) FROM dba_tables WHERE owner = '\''BRISA_OWNER'\'' AND table_name IN ('\''PRODUCTOS'\'', '\''TALLAS_STOCK'\'', '\''SINONIMOS'\'', '\''CLIENTES'\'', '\''HISTORIAL_BUSQUEDAS'\'', '\''PRODUCTOS_VEC'\'', '\''PREGUNTAS_PRUEBA'\'', '\''PREGUNTAS_RELEVANTES'\'');\nEXIT\n' | sysdba 2>/dev/null | tr -d '[:space:]')
 if [ "$modelo" = "8" ]; then
   echo "Modelo F2 ya existía"
-else
+elif [ "$modelo" = "0" ]; then
   sysdba < sql/20_modelo.sql
+else
+  echo "Modelo F2 incompleto ($modelo/8 tablas); no intento recrearlo automáticamente" >&2
+  exit 1
 fi
 
 echo "== 7. Prompt con el código $ALUMNO"

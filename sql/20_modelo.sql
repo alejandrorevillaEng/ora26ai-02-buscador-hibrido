@@ -6,7 +6,7 @@ ALTER SESSION SET CONTAINER = IAPDB;
 ALTER SESSION SET CURRENT_SCHEMA = BRISA_OWNER;
 
 CREATE TABLE productos (
-  producto_id   NUMBER(10) CONSTRAINT pk_productos PRIMARY KEY,
+  producto_id   NUMBER(10) CONSTRAINT pk_productos PRIMARY KEY USING INDEX TABLESPACE brisa_idx,
   nombre        VARCHAR2(200 CHAR) NOT NULL,
   descripcion   VARCHAR2(1000 CHAR) NOT NULL,
   categoria     VARCHAR2(60 CHAR) NOT NULL,
@@ -20,26 +20,26 @@ CREATE TABLE tallas_stock (
   producto_id NUMBER(10) NOT NULL,
   talla       VARCHAR2(10 CHAR) NOT NULL,
   stock       NUMBER(5) NOT NULL,
-  CONSTRAINT pk_tallas_stock PRIMARY KEY (producto_id, talla),
+  CONSTRAINT pk_tallas_stock PRIMARY KEY (producto_id, talla) USING INDEX TABLESPACE brisa_idx,
   CONSTRAINT fk_stock_producto FOREIGN KEY (producto_id) REFERENCES productos(producto_id),
   CONSTRAINT ck_stock_nonnegative CHECK (stock >= 0)
 ) TABLESPACE brisa_datos;
 
 CREATE TABLE sinonimos (
-  termino       VARCHAR2(80 CHAR) CONSTRAINT pk_sinonimos PRIMARY KEY,
+  termino       VARCHAR2(80 CHAR) CONSTRAINT pk_sinonimos PRIMARY KEY USING INDEX TABLESPACE brisa_idx,
   equivalencias VARCHAR2(500 CHAR) NOT NULL
 ) TABLESPACE brisa_datos;
 
 CREATE TABLE clientes (
-  cliente_id NUMBER(10) CONSTRAINT pk_clientes PRIMARY KEY,
+  cliente_id NUMBER(10) CONSTRAINT pk_clientes PRIMARY KEY USING INDEX TABLESPACE brisa_idx,
   nombre     VARCHAR2(100 CHAR) NOT NULL,
   email      VARCHAR2(160 CHAR) NOT NULL
 ) TABLESPACE brisa_datos;
 
 CREATE TABLE historial_busquedas (
-  busqueda_id       NUMBER(18) CONSTRAINT pk_historial PRIMARY KEY,
+  busqueda_id       NUMBER(18) CONSTRAINT pk_historial PRIMARY KEY USING INDEX TABLESPACE brisa_idx,
   cliente_id        NUMBER(10) NOT NULL,
-  fecha_busqueda    TIMESTAMP NOT NULL,
+  fecha_busqueda    DATE NOT NULL,
   texto_busqueda    VARCHAR2(500 CHAR) NOT NULL,
   talla             VARCHAR2(10 CHAR),
   resultados        NUMBER(3) NOT NULL,
@@ -50,13 +50,13 @@ CREATE TABLE historial_busquedas (
 ) TABLESPACE brisa_datos;
 
 CREATE TABLE productos_vec (
-  producto_id NUMBER(10) CONSTRAINT pk_productos_vec PRIMARY KEY,
+  producto_id NUMBER(10) CONSTRAINT pk_productos_vec PRIMARY KEY USING INDEX TABLESPACE brisa_idx,
   embedding   VECTOR(384, FLOAT32),
   CONSTRAINT fk_vec_producto FOREIGN KEY (producto_id) REFERENCES productos(producto_id)
 ) TABLESPACE brisa_ia;
 
 CREATE TABLE preguntas_prueba (
-  pregunta_id NUMBER(10) CONSTRAINT pk_preguntas PRIMARY KEY,
+  pregunta_id NUMBER(10) CONSTRAINT pk_preguntas PRIMARY KEY USING INDEX TABLESPACE brisa_idx,
   consulta    VARCHAR2(500 CHAR) NOT NULL,
   tipo        VARCHAR2(20 CHAR) NOT NULL,
   talla       VARCHAR2(10 CHAR),
@@ -68,7 +68,7 @@ CREATE TABLE preguntas_relevantes (
   pregunta_id NUMBER(10) NOT NULL,
   producto_id NUMBER(10) NOT NULL,
   relevancia  NUMBER(2) NOT NULL,
-  CONSTRAINT pk_relevantes PRIMARY KEY (pregunta_id, producto_id),
+  CONSTRAINT pk_relevantes PRIMARY KEY (pregunta_id, producto_id) USING INDEX TABLESPACE brisa_idx,
   CONSTRAINT fk_rel_pregunta FOREIGN KEY (pregunta_id) REFERENCES preguntas_prueba(pregunta_id),
   CONSTRAINT fk_rel_producto FOREIGN KEY (producto_id) REFERENCES productos(producto_id),
   CONSTRAINT ck_relevancia CHECK (relevancia BETWEEN 1 AND 10)

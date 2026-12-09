@@ -120,3 +120,15 @@ Proyecto 02 · E054 · E048
 - **Propósito:** crear el modelo reproducible de BRISA_OWNER, cargar los datos sintéticos requeridos y comprobar volumen, tamaño y determinismo antes de F4.
 - **Qué hace:** crea las tablas de negocio, historial, preguntas y vectores en sus tablespaces; genera 80.000 productos, 400.000 filas de tallas/stock, 1.000 clientes, 10.000 búsquedas y 200 preguntas con semilla 42; carga con `executemany()` y COMMIT por lote; ejecuta estadísticas y registra el hash del catálogo.
 - **Evidencia de ejecución:** `docs/evidencias/F2/F2-datos.txt`, con cabecera generada desde `IAPDB` y recuentos/tamaño de la solución.
+
+## Entrada 8 · F2 · coordinación del contrato con F7/F8
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-09
+- **Prompt (literal):**
+  > oye una cosa, mi compañero me ha dicho antes que te pasase esto y se me ha olvidado, te lo paso ahora: He abierto el PR de F8 (1.ª parte), #__. Es la FRA en el volumen, Flashback, RMAN, backup.sh y el esqueleto de aceptacion.sh. Para probarlo: git fetch && git switch f8-continuidad && bash scripts/desplegar.sh (14/14, no necesita nada nuevo en .env), y bash scripts/backup.sh. Sin prisa: termina antes lo que tengas de F2. Importante para F2: mis permisos de F7 esperan estos nombres: tablas PRODUCTOS, TALLAS_STOCK, SINONIMOS, PRODUCTOS_VEC y HISTORIAL_BUSQUEDAS (columnas cliente_id, texto, fecha DATE y sin_resultados 'S'/'N'), y el procedimiento de F4 BUSCAR. Si usas otros, dímelo. Te paso la guía actualizada (secciones 8.4 bis y ter).
+- **Código / acción recibida:** revisión del contrato de `HISTORIAL_BUSQUEDAS` en `sql/20_modelo.sql`, `datos/generar.py` y `docs/evidencias/F2/F2-datos.txt`; se mantienen finalmente `fecha_busqueda DATE` y `texto_busqueda`, que Alejandro adaptará en F7.
+- **Dónde se usó:** F2, coordinación con F7 de Alejandro y preparación de F4.
+- **Propósito:** confirmar el contrato final del historial con Alejandro, sin adelantar el procedimiento `BUSCAR` que corresponde a F4.
+- **Qué hace:** mantiene los nombres de tablas compartidos, deja a F4 la implementación del procedimiento de búsqueda y alinea las columnas con el contrato final acordado; recrea y recarga el modelo para comprobar que los recuentos y la evidencia siguen siendo válidos.
+- **Evidencia de ejecución:** `docs/evidencias/F2/F2-datos.txt`, regenerada después de la corrección.

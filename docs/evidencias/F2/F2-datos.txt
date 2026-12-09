@@ -1,29 +1,33 @@
-== EVIDENCIA proyecto=02 alumno=E048 hora=2026-12-09T09:52:02Z origen=F2-datos
-== EVIDENCIA contenedor=c06155c28dbd pdb=IAPDB dbid=355277038 arranque=2026-12-09T09:21:50 scn=4162528
-Semilla=42; productos=80000; preguntas=200; catalog_hash=b2b6a8f03b036bce4aca27ce6e612f5677db379649c1c6c3c50320a59bc169a4
+== EVIDENCIA proyecto=02 alumno=E048 hora=2026-12-09T10:15:39Z origen=F2-datos
+== EVIDENCIA contenedor=c06155c28dbd pdb=IAPDB dbid=355277038 arranque=2026-12-09T09:21:50 scn=4185811
+Semilla=42; productos=80000; preguntas=200; catalog_hash=84b5d727c572116e3356e8c38152dbc8c296fe367f5875bc8cd593a2d88309f5
 PRODUCTOS=80000
 TALLAS_STOCK=400000
-SINONIMOS=5
+SINONIMOS=224
 CLIENTES=1000
 HISTORIAL_BUSQUEDAS=10000
 PRODUCTOS_VEC=80000
 PREGUNTAS_PRUEBA=200
+PREGUNTAS_RELEVANTES=9950
+TALLAS_STOCK_ZERO=16000
+HISTORIAL_COLUMNS=CLIENTE_ID,FECHA_BUSQUEDA,TEXTO_BUSQUEDA,SIN_RESULTADOS
+PK_INDEX_TABLESPACES=8
 == 1. Espacio por tablespace (uso sobre el máximo de autoextend)
 
 TABLESPACE_N   USADO_MB  MAXIMO_MB	  PCT
 ------------ ---------- ---------- ----------
-BRISA_DATOS	     53        400	 13.3
-BRISA_IA	     10        400	  2.6
-BRISA_IDX	     37        150	 24.7
-SYSAUX		    400     944371	    0
-SYSTEM		    289     944241	    0
+BRISA_DATOS	     38        400	  9.5
+BRISA_IA	      8        400	  2.1
+BRISA_IDX	     57        150	 37.9
+SYSAUX		    404     943825	    0
+SYSTEM		    289     943685	    0
 TEMP		      0      32768	    0
-UNDOTBS1	    713   33554432	    0
+UNDOTBS1	    743   33554432	    0
 == 2. Tamaño total de la solución (segmentos de BRISA_OWNER, límite 1 GB)
 
 MB_SOLUCION
 -----------
-	 83
+	 85
 == 3. Cuentas y cuotas
 
 USERNAME     ESTADO	AUTENT	 TABLESPACE_N CUOTA
@@ -37,13 +41,13 @@ BRISA_OWNER  OPEN	NONE	 BRISA_IDX    ilimitada
 
 USERNAME     ESTADO	  SESIONES
 ------------ ---------- ----------
-(fondo)      ACTIVE		89
-SYS	     ACTIVE		 3
+(fondo)      ACTIVE		87
+SYS	     ACTIVE		 4
 == 5. Jobs de mantenimiento y su última ejecución
 
 JOB			     ENABL ESTADO     PROXIMA	       ULTIMA
 ---------------------------- ----- ---------- ---------------- -----------------------------------------------
-BRISA_OPS.J_ESTADISTICAS     TRUE  SCHEDULED  2026-12-10 03:00
+BRISA_OPS.J_ESTADISTICAS     TRUE  SCHEDULED  2026-12-10 03:00 SUCCEEDED 2026-12-09 10:13
 == 6. Umbrales de alerta de espacio
 
 OBJECT_NAME  OP 	  AVISO    CRITICO
