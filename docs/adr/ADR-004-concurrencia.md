@@ -51,3 +51,21 @@ Con `scripts/carga.sh` en modo provisional (una consulta filtrada sin IA, mientr
 - **CA4:** 1.252 búsquedas con talla comprobadas con `AS OF SCN` y 0 productos sin stock. La actualización solo baja el stock a 0 (nunca lo sube), así que la comprobación no da falsos positivos.
 - **El límite es la CPU.** El rendimiento máximo llega con ~10 sesiones (116 búsquedas/s). A partir de ahí solo crece la cola, y la espera principal es `resmgr:cpu quantum` (Oracle Free limita la base a 2 CPU).
 - **Consecuencia para F4/F5 (ADR-003):** 50 sesiones buscando sin pausa con p95 < 200 ms suponen unas 250 búsquedas/s, es decir, **≤ 8 ms de CPU por búsqueda** con 2 CPU. Este presupuesto lo tiene que cumplir `BUSCAR`. La E06 definitiva, con CA3 y CA4, se repetirá con `--modo buscar`.
+
+## Medido en F6 con `BUSCAR_HIBRIDA` (2026-12-09)
+
+Con la búsqueda real de F4 (`BUSCADOR_API.BUSCAR_HIBRIDA`, tal como está en `main` antes de F5), llamada como `BRISA_APP` (E06: `docs/evidencias/F6/F6-carga-buscar.txt`):
+
+| Sesiones | p50 | p95 | Búsquedas/s | Bloqueos de fila |
+|---|---|---|---|---|
+| 1 | 203 ms | 249 ms | 5,1 | 0 |
+| 10 | 1.376 ms | 2.395 ms | 7,6 | 0 |
+| 25 | 3.367 ms | 8.160 ms | 7,5 | 0 |
+| 50 | 6.482 ms | 13.841 ms | 8,3 | 0 |
+| 50 + catálogo (2.000 productos) | 7.198 ms | 12.634 ms | 7,3 | 0 |
+
+- **La decisión de este ADR se cumple:** 0 búsquedas esperando por un bloqueo de fila y 0 esperas del catálogo. Los 10 lotes de 200 terminan, con 0,99 MB de undo y ningún ORA-01555. Los 2.000 productos actualizados son los que devuelven las búsquedas de prueba, así que el conflicto es real.
+- **CA4 = 0:** 185 búsquedas con talla comprobadas `AS OF SCN` y 0 productos sin stock, aunque se dejaron sin stock 1.000 de esos productos durante la carga.
+- **CA3 no se cumple, y no es por la concurrencia:** una búsqueda sola ya gasta unos 200 ms de CPU, frente a los 8 ms de presupuesto, y la base satura con unas 8 búsquedas/s (`resmgr:cpu quantum`). El embedding de la consulta (cliente Python) cuesta 12,6 ms de p50 y no está incluido.
+- **Causa (diagnóstico para F5, `sql/diagnostico_f6.sql` y `docs/evidencias/F6/F6-diagnostico-filtro.txt`):** el filtro de talla y stock dentro de la búsqueda HNSW (`VECTOR INDEX HNSW SCAN IN-FILTER`) tarda entre 0,75 y 1,6 s. Pidiendo 200 vecinos sin filtro y filtrando después, tarda ~10 ms. Es la «sobrecaptura» que ya preveía `arquitectura.md`. Es seguro porque solo el 4 % de las tallas está sin stock. El Vector Pool usa 142 de 224 MB.
+- **Siguiente paso:** F5 (ADR-003) cambia la rama semántica a sobrecaptura y filtro posterior, y `tests/ca3.sh` se repite sin tocar la herramienta.

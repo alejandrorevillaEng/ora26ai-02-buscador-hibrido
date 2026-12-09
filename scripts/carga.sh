@@ -5,7 +5,8 @@
 # Ejemplos:
 #   bash scripts/carga.sh --modo provisional --sesiones 1,10,25,50,75 --segundos 15    # punto de rotura
 #   bash scripts/carga.sh --modo provisional --sesiones 50 --segundos 30 --conflicto    # 50 + catálogo
-#   bash scripts/carga.sh --modo buscar --sesiones 50 --segundos 30 --conflicto         # CA3/CA4 (F4)
+#   bash scripts/carga.sh --modo buscar --sesiones 1,10,25,50,75 --segundos 15          # con BUSCAR_HIBRIDA
+#   bash tests/ca3.sh y bash tests/ca4.sh                                               # CA3 y CA4
 set -euo pipefail
 source "$(dirname "$0")/config.sh"
 set -a; source config/.env; set +a

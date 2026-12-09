@@ -46,7 +46,12 @@ comprobar "Vector Pool configurado (VECTOR_MEMORY_SIZE > 0)" "$vp" "SI"
 comprobar "modelo F2 de BRISA_OWNER (8 tablas)" \
   "$(enpdb "SELECT COUNT(*) FROM dba_tables WHERE owner = 'BRISA_OWNER' AND table_name IN ('PRODUCTOS','TALLAS_STOCK','SINONIMOS','CLIENTES','HISTORIAL_BUSQUEDAS','PRODUCTOS_VEC','PREGUNTAS_PRUEBA','PREGUNTAS_RELEVANTES');")" "8"
 
+# F4 · búsqueda híbrida (ADR-002). La calidad (recall) la miden tests/ca1.sh y ca6.sh, no esta lista.
+comprobar "paquete BUSCADOR_API válido (especificación y cuerpo)" "$(enpdb "SELECT COUNT(*) FROM dba_objects WHERE owner = 'BRISA_OWNER' AND object_name = 'BUSCADOR_API' AND status = 'VALID';")" "2"
+comprobar "índices Oracle Text y HNSW válidos" "$(enpdb "SELECT COUNT(*) FROM dba_indexes WHERE owner = 'BRISA_OWNER' AND index_name IN ('IX_PRODUCTOS_TEXT','IX_PRODUCTOS_HNSW') AND status = 'VALID' AND NVL(domidx_status, 'VALID') = 'VALID';")" "2"
+
 # F7 · seguridad (ADR-005)
+comprobar "BRISA_APP puede ejecutar BUSCADOR_API (por ROL_CLIENTE)" "$(enpdb "SELECT COUNT(*) FROM dba_tab_privs WHERE owner = 'BRISA_OWNER' AND table_name = 'BUSCADOR_API' AND privilege = 'EXECUTE' AND grantee = 'ROL_CLIENTE';")" "1"
 comprobar "roles ROL_CLIENTE, ROL_CATALOGO y ROL_ANALISTA" "$(enpdb "SELECT COUNT(*) FROM dba_roles WHERE role IN ('ROL_CLIENTE','ROL_CATALOGO','ROL_ANALISTA');")" "3"
 comprobar "9 usuarios de prueba (3 por actor)" "$(enpdb "SELECT COUNT(*) FROM dba_role_privs WHERE granted_role IN ('ROL_CLIENTE','ROL_CATALOGO','ROL_ANALISTA') AND REGEXP_LIKE(grantee, '^(CLIENTE|CATALOGO|ANALISTA)[1-3]$');")" "9"
 comprobar "auditoría de DDL, privilegios y logons fallidos activa" "$(enpdb "SELECT COUNT(DISTINCT policy_name) FROM audit_unified_enabled_policies WHERE policy_name IN ('BRISA_DDL','BRISA_PRIVILEGIOS','ORA_LOGON_FAILURES');")" "3"

@@ -4,6 +4,7 @@ Lanza N sesiones que buscan a la vez durante unos segundos y mide la latencia de
 (p50, p95, máximo y búsquedas por segundo). Con --conflicto, a la vez el responsable de catálogo
 actualiza 2.000 productos en lotes de 200 con COMMIT, en orden de producto_id, y se comprueba:
   - CA4: ninguna búsqueda con filtro de talla devuelve un producto sin stock en esa talla;
+    para que el conflicto sea real, se actualizan los productos que las búsquedas devuelven;
   - que ninguna búsqueda queda bloqueada (muestreo de V$SESSION.BLOCKING_SESSION);
   - el undo generado (undo change vector size) y si aparece algún ORA-01555.
 Al terminar, el catálogo vuelve exactamente a sus valores originales.
@@ -11,13 +12,16 @@ Al terminar, el catálogo vuelve exactamente a sus valores originales.
 Modos de búsqueda:
   provisional  consulta filtrada sobre PRODUCTOS y TALLAS_STOCK, como CATALOGO1. Sirve para probar la
                herramienta mientras no existe el buscador de F4. NO es la medida de CA3.
-  buscar       el procedimiento BUSCAR de F4, como BRISA_APP (la cuenta real de la aplicación).
-               La llamada está en SQL_BUSCAR: hay que ajustarla a la firma que defina F4.
+  buscar       BRISA_OWNER.BUSCADOR_API.BUSCAR_HIBRIDA(texto, talla, embedding) de F4, como BRISA_APP
+               (la cuenta real de la aplicación). Los embeddings de las preguntas se calculan ANTES de
+               medir con datos/buscar.py (el cliente de F4); su coste se mide aparte, en una sola sesión,
+               porque en producción lo paga el servidor de aplicación, no la base de datos.
 
 Uso (desde la raíz del repositorio, mejor con scripts/carga.sh):
   python scripts/carga.py --modo provisional --sesiones 1,10,25,50 --segundos 15
-  python scripts/carga.py --modo provisional --sesiones 50 --segundos 30 --conflicto
-La última línea de la salida es el p95 (ms) del último nivel: así la puede usar tests/ca3.sh.
+  python scripts/carga.py --modo buscar --sesiones 50 --segundos 30 --conflicto
+La última línea es el p95 (ms) del último nivel (tests/ca3.sh) o, con --salida ca4, el número de
+productos sin stock devueltos (tests/ca4.sh).
 """
 from __future__ import annotations
 
@@ -26,7 +30,7 @@ import collections
 import csv
 import os
 import random
-import statistics
+import sys
 import threading
 import time
 from pathlib import Path
@@ -48,9 +52,8 @@ SELECT p.producto_id
  ORDER BY p.producto_id
  FETCH FIRST 10 ROWS ONLY"""
 
-# Modo buscar (F4). AJUSTAR a la firma real de BUSCAR cuando exista. Se espera que devuelva un cursor
-# cuya primera columna sea producto_id.
-SQL_BUSCAR = "BEGIN :cur := brisa_owner.buscar(:texto, :talla); END;"
+# Modo buscar (F4): función que devuelve un SYS_REFCURSOR con producto_id en la primera columna.
+FUNCION_BUSCAR = "BRISA_OWNER.BUSCADOR_API.BUSCAR_HIBRIDA"
 
 
 def conectar(usuario: str, clave: str, sysdba: bool = False) -> oracledb.Connection:
@@ -60,7 +63,7 @@ def conectar(usuario: str, clave: str, sysdba: bool = False) -> oracledb.Connect
 
 def leer_preguntas(ruta: Path) -> list[dict]:
     with ruta.open(encoding="utf-8") as f:
-        return [fila for fila in csv.DictReader(f) if fila["tipo"] != "trampa"]
+        return list(csv.DictReader(f))
 
 
 def percentil(valores: list[float], p: float) -> float:
@@ -103,8 +106,7 @@ class Buscador(threading.Thread):
 
     def buscar(self, con, cur, q, talla):
         if self.args.modo == "buscar":
-            ref = con.cursor()
-            cur.execute(SQL_BUSCAR, cur=ref, texto=q["consulta"], talla=talla)
+            ref = cur.callfunc(FUNCION_BUSCAR, oracledb.DB_TYPE_CURSOR, [q["consulta"], talla, q["embedding"]])
             return [fila[0] for fila in ref.fetchall()]
         palabras = q["consulta"].split()
         categoria = palabras[0] if palabras[0] in ("camiseta", "pantalon", "vestido", "chaqueta",
@@ -116,9 +118,9 @@ class Buscador(threading.Thread):
 
 
 class Verificador:
-    """CA4: comprueba con una consulta AS OF SCN que cada producto devuelto tenía stock en la talla
-    pedida al empezar la búsqueda. Como la actualización solo baja stock a 0 (nunca lo sube), si ya
-    era 0 entonces, también lo era cuando se ejecutó la búsqueda: es un fallo real, no un falso positivo."""
+    """CA4: comprueba con una consulta AS OF SCN que cada producto devuelto tenía stock > 0 en la talla
+    pedida al empezar la búsqueda. Como la actualización solo baja stock a 0 (nunca lo sube), si no lo
+    tenía entonces, tampoco cuando se ejecutó la búsqueda: es un fallo real, no un falso positivo."""
 
     def __init__(self):
         self.con = conectar("sys", os.environ["ORACLE_PWD"], sysdba=True)
@@ -134,20 +136,22 @@ class Verificador:
     def comprobar(self, ids, talla, scn):
         marcas = ",".join(f":{i + 2}" for i in range(len(ids)))   # :1 es la talla
         sql = (f"SELECT producto_id FROM brisa_owner.tallas_stock AS OF SCN {int(scn)} "
-               f"WHERE talla = :1 AND stock = 0 AND producto_id IN ({marcas})")
+               f"WHERE talla = :1 AND stock > 0 AND producto_id IN ({marcas})")
         with self.lock:
-            malos = self.con.cursor().execute(sql, [talla, *ids]).fetchall()
+            buenos = {fila[0] for fila in self.con.cursor().execute(sql, [talla, *ids])}
             self.comprobadas += 1
-            self.violaciones.extend((talla, m[0]) for m in malos)
+            self.violaciones.extend((talla, p) for p in ids if p not in buenos)
 
 
 class Catalogo(threading.Thread):
     """El responsable de catálogo: 2.000 productos, lotes de 200 con COMMIT, en orden de producto_id.
-    Cambia el precio de todos y deja a 0 el stock de una talla en la mitad. Guarda los valores
-    originales para restaurarlos al final."""
+    Cambia el precio de todos y deja sin stock (todas las tallas) a la mitad. Con --modo buscar, los
+    productos son los que devuelven las búsquedas de prueba (los «calientes»), para que el conflicto
+    sea real. Guarda los valores originales para restaurarlos al final."""
 
-    def __init__(self):
+    def __init__(self, calientes=None):
         super().__init__(daemon=True)
+        self.calientes = calientes or []
         self.lotes = 0
         self.segundos = 0.0
         self.originales_precio: list[tuple] = []
@@ -158,9 +162,12 @@ class Catalogo(threading.Thread):
         try:
             con = conectar("catalogo2", os.environ["PRUEBAS_PWD"])
             cur = con.cursor()
-            ids = [r[0] for r in cur.execute(
-                "SELECT producto_id FROM brisa_owner.productos ORDER BY producto_id "
-                "FETCH FIRST :n ROWS ONLY", n=PRODUCTOS_A_ACTUALIZAR)]
+            ids = sorted(self.calientes)[:PRODUCTOS_A_ACTUALIZAR]
+            if len(ids) < PRODUCTOS_A_ACTUALIZAR:   # se completa con los primeros del catálogo
+                resto = cur.execute("SELECT producto_id FROM brisa_owner.productos ORDER BY producto_id "
+                                    "FETCH FIRST :n ROWS ONLY", n=2 * PRODUCTOS_A_ACTUALIZAR).fetchall()
+                ids = sorted(set(ids) | {r[0] for r in resto})[:PRODUCTOS_A_ACTUALIZAR]
+            self.sin_stock = 0
             t0 = time.perf_counter()
             for i in range(0, len(ids), LOTE):
                 lote = ids[i:i + LOTE]
@@ -168,14 +175,13 @@ class Catalogo(threading.Thread):
                 self.originales_precio += cur.execute(
                     f"SELECT precio, producto_id FROM brisa_owner.productos WHERE producto_id IN ({marcas})", lote).fetchall()
                 cur.execute(f"UPDATE brisa_owner.productos SET precio = precio * 0.9 WHERE producto_id IN ({marcas})", lote)
-                mitad = [p for p in lote if p % 2 == 0]
-                for p in mitad:
-                    talla = TALLAS[p % 5]
-                    self.originales_stock += cur.execute(
-                        "SELECT stock, producto_id, talla FROM brisa_owner.tallas_stock WHERE producto_id = :p AND talla = :t",
-                        p=p, t=talla).fetchall()
-                cur.executemany("UPDATE brisa_owner.tallas_stock SET stock = 0 WHERE producto_id = :1 AND talla = :2",
-                                [(p, TALLAS[p % 5]) for p in mitad])
+                mitad = lote[::2]
+                marcas_m = ",".join(f":{k + 1}" for k in range(len(mitad)))
+                self.originales_stock += cur.execute(
+                    f"SELECT stock, producto_id, talla FROM brisa_owner.tallas_stock WHERE producto_id IN ({marcas_m})",
+                    mitad).fetchall()
+                cur.execute(f"UPDATE brisa_owner.tallas_stock SET stock = 0 WHERE producto_id IN ({marcas_m})", mitad)
+                self.sin_stock += len(mitad)
                 con.commit()
                 self.lotes += 1
                 time.sleep(0.2)   # un operador real no actualiza en bucle cerrado
@@ -228,11 +234,33 @@ def undo() -> tuple:
     return fila
 
 
-def nivel(args, preguntas, sesiones: int) -> dict:
+def preparar_buscar(preguntas: list[dict]) -> tuple[list[float], set]:
+    """Calcula el embedding de cada pregunta con el cliente de F4, mide su coste en una sola sesión
+    y lanza cada búsqueda una vez para saber qué productos devuelven (los «calientes»)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "datos"))
+    from buscar import cargar_modelo, generar_embedding   # datos/buscar.py (F4)
+    modelo = cargar_modelo()
+    generar_embedding(modelo, "calentar el modelo")
+    costes = []
+    for q in preguntas:
+        t0 = time.perf_counter()
+        q["embedding"] = generar_embedding(modelo, q["consulta"])
+        costes.append((time.perf_counter() - t0) * 1000)
+    con = conectar("brisa_app", os.environ["BRISA_APP_PWD"])
+    cur = con.cursor()
+    calientes = set()
+    for q in preguntas:
+        ref = cur.callfunc(FUNCION_BUSCAR, oracledb.DB_TYPE_CURSOR, [q["consulta"], q["talla"] or None, q["embedding"]])
+        calientes.update(fila[0] for fila in ref.fetchall())
+    con.close()
+    return costes, calientes
+
+
+def nivel(args, preguntas, sesiones: int, calientes=None) -> dict:
     fin = threading.Event()
     verificador = Verificador() if args.conflicto else None
     buscadores = [Buscador(args, preguntas, fin, verificador) for _ in range(sesiones)]
-    catalogo = Catalogo() if args.conflicto else None
+    catalogo = Catalogo(calientes) if args.conflicto else None
     muestras: list = []
     vigia = threading.Thread(target=vigilar_bloqueos, args=(fin, muestras), daemon=True)
     undo_antes = undo() if args.conflicto else None
@@ -240,11 +268,13 @@ def nivel(args, preguntas, sesiones: int) -> dict:
     for b in buscadores:
         b.start()
     time.sleep(1)                     # que todas las sesiones estén conectadas
+    t_inicio = time.perf_counter()
     if catalogo:
         catalogo.start()
     time.sleep(args.segundos)
     if catalogo:
         catalogo.join()               # que termine los 2.000 productos aunque pase del tiempo
+    duracion = time.perf_counter() - t_inicio   # puede pasar de --segundos si el catálogo tarda más
     fin.set()
     for b in buscadores:
         b.join()
@@ -254,7 +284,7 @@ def nivel(args, preguntas, sesiones: int) -> dict:
     r = {
         "sesiones": sesiones, "busquedas": len(lat),
         "p50": percentil(lat, 50), "p95": percentil(lat, 95), "max": max(lat) if lat else float("nan"),
-        "por_seg": len(lat) / args.segundos, "errores": errores,
+        "por_seg": len(lat) / duracion, "duracion": duracion, "errores": errores,
         "bloqueadas_max": max((m[0] for m in muestras), default=0),
         "catalogo_bloqueado_max": max((m[1] for m in muestras), default=0),
         "espera": (lambda c: c.most_common(1)[0][0] if c else "CPU")(
@@ -277,8 +307,15 @@ def main():
     ap.add_argument("--segundos", type=int, default=15)
     ap.add_argument("--conflicto", action="store_true", help="actualizar el catálogo a la vez (ADR-004)")
     ap.add_argument("--preguntas", default="tests/preguntas.csv")
+    ap.add_argument("--salida", choices=("p95", "ca4"), default="p95", help="qué va en la última línea")
     args = ap.parse_args()
     preguntas = leer_preguntas(Path(args.preguntas))
+    calientes = None
+    if args.modo == "buscar":
+        costes, calientes = preparar_buscar(preguntas)
+        print(f"Embedding de la consulta (cliente Python, 1 sesión, {len(costes)} preguntas): "
+              f"p50 {percentil(costes, 50):.1f} ms, p95 {percentil(costes, 95):.1f} ms. "
+              f"Productos que devuelven las búsquedas: {len(calientes)}")
 
     print(f"Modo {args.modo}{' (PROVISIONAL: no es la medida de CA3)' if args.modo == 'provisional' else ''}; "
           f"{args.segundos} s por nivel; conflicto con el catálogo: {'sí' if args.conflicto else 'no'}")
@@ -286,21 +323,26 @@ def main():
           f"{'bloq. fila':>10} {'errores':>7}  espera principal")
     ultimo = None
     for n in [int(x) for x in args.sesiones.split(",")]:
-        r = nivel(args, preguntas, n)
+        r = nivel(args, preguntas, n, calientes)
         print(f"{r['sesiones']:>8} {r['busquedas']:>9} {r['p50']:>8.1f} {r['p95']:>8.1f} {r['max']:>8.1f} "
               f"{r['por_seg']:>7.1f} {r['bloqueadas_max']:>10} {len(r['errores']):>7}  {r['espera']}")
         for e in sorted(set(r["errores"]))[:3]:
             print(f"         error: {e}")
         if args.conflicto:
             c = r["catalogo"]
-            print(f"  Catálogo: {c.lotes} lotes de {LOTE} en {c.segundos:.1f} s {('ERROR ' + c.error) if c.error else ''}"
+            print(f"  Duración real del nivel: {r['duracion']:.0f} s (se espera a que el catálogo acabe)")
+            print(f"  Catálogo: {c.lotes} lotes de {LOTE} en {c.segundos:.1f} s, {getattr(c, 'sin_stock', 0)} productos "
+                  f"dejados sin stock {('ERROR ' + c.error) if c.error else ''}"
                   f"; esperas del catálogo por bloqueo (máx. a la vez): {r['catalogo_bloqueado_max']}")
             print(f"  Undo generado: {r['undo'][0]:.2f} MB; ORA-01555 (snapshot too old) nuevos: {r['undo'][1]}")
             print(f"  CA4: {r['ca4_comprobadas']} búsquedas con talla comprobadas AS OF SCN; "
                   f"productos sin stock devueltos: {len(r['ca4_violaciones'])}")
             print("  Catálogo restaurado a sus valores originales")
         ultimo = r
-    print(f"{ultimo['p95']:.1f}")
+    if args.salida == "ca4":
+        print(len(ultimo.get("ca4_violaciones", [])) if args.conflicto else "sin --conflicto no se mide CA4")
+    else:
+        print(f"{ultimo['p95']:.1f}")
 
 
 if __name__ == "__main__":

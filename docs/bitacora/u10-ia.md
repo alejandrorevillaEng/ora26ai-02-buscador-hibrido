@@ -184,8 +184,35 @@ Proyecto 02 · E054 · E048
 - **Propósito:** demostrar con pruebas que fallarían si alguien rompiera el control que cada actor tiene solo lo que necesita (ADR-005), y dejar rastro de los accesos al dato personal.
 - **Qué hace:** ejecuta 20 sentencias, cada una conectada como el actor correspondiente (CATALOGO1–3, ANALISTA1–3, CLIENTE1–2, BRISA_APP, BRISA_OPS y BRISA_OWNER), y compara el resultado con el esperado. 10 deben funcionar: el catálogo lee y modifica productos, stock, sinónimos y vectores; el analista lee la vista de agregados; la app y el cliente se conectan; operación consulta los jobs y lanza la purga. Otras 10 deben fallar: nadie salvo operación toca el historial, el analista no ve clientes ni cambia productos, el catálogo no borra tablas, el cliente no lee tablas y `BRISA_OWNER` no entra. Después da un SELECT temporal a CATALOGO1 para enseñar que Redaction le muestra `cliente_id` = 0 y lo retira, y resume `UNIFIED_AUDIT_TRAIL`: lecturas permitidas (código 0), intentos denegados registrados (2004) y el inicio de sesión rechazado del dueño (1017).
 - **Evidencia de ejecución:** `docs/evidencias/F7/F7-acceso.txt`, 20 PASS y 0 FAIL.
+## Entrada 13 · F4 · embeddings e indice hibrido
 
-## Entrada 13 · F6 · herramienta de carga y E06 provisional
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-09
+- **Prompt (literal):**
+  > Implementar F4 con embeddings MiniLM, Oracle Text, HNSW y consulta hibrida RRF; verificar el plan HNSW, probar la API y generar la evidencia E04.
+- **Codigo / accion recibida:** `datos/embeddings.py`, `datos/buscar.py`, `datos/evaluar.py`, `sql/30_ia.sql`, `sql/40_busqueda.sql`, `sql/evidencia_f4.sql` y `docs/evidencias/F4/F4-ia.txt`.
+- **Donde se uso:** F4, generacion de vectores, consulta hibrida y evidencia tecnica.
+- **Proposito:** cargar los 80.000 embeddings MiniLM de 384 dimensiones, crear Oracle Text y HNSW, y combinar las dos ramas mediante RRF con `k=60`.
+- **Que hace:** `embeddings.py` carga por bloques reanudables y confirma cada bloque. `buscar.py` genera el vector de la consulta y expone funciones reutilizables para F6. `BUSCADOR_API.BUSCAR_HIBRIDA` recibe ese vector, obtiene hasta 50 candidatos lexicos y semanticos, usa `FETCH APPROX` en la rama semantica, aplica talla y stock, y devuelve los 10 primeros con `producto_id` como primera columna y el origen `lexico`, `semantico` o `ambos`. `evaluar.py` permite medir las 200 preguntas de forma reproducible.
+- **Evidencia de ejecucion:** `docs/evidencias/F4/F4-ia.txt`, con `80000/80000` filas con embedding, `IX_PRODUCTOS_TEXT` e `IX_PRODUCTOS_HNSW` en estado `VALID`, plan con `VECTOR INDEX HNSW SCAN` y busqueda real con talla `M`.
+
+## Entrada 14 · F7 (segunda parte) · permiso de búsqueda, captura de privilegios y F4 en el despliegue
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-09
+- **Prompt (literal):**
+
+  > torch (versión CPU, ~200 MB) y sentence-transformers, con pip, en tu entorno ~/.venv-abd;
+>el modelo paraphrase-multilingual-MiniLM-L12-v2 (~470 MB, de Hugging Face).
+
+>Después  genera los 80.000 embeddings en mi contenedor
+- **Código / acción recibida:** el `GRANT EXECUTE` sobre `BUSCADOR_API` en `sql/72_permisos.sql`, el paso 6b (F4) de `scripts/desplegar.sh`, 3 comprobaciones nuevas en `scripts/verificar.sh`, `tests/privilegios.sh`, la evidencia `docs/evidencias/F7/F7-privilegios.txt` y el apartado «Medido en F7» de ADR-005. La IA instaló torch (CPU) y sentence-transformers en el entorno Python del alumno, generó los 80.000 embeddings con `datos/embeddings.py` de E048 (17 min) y ejecutó `desplegar.sh` en su contenedor.
+- **Dónde se usó:** F7, después de fusionarse F4 (#18). También el despliegue (F1/F9).
+- **Propósito:** que la aplicación pueda buscar con el mínimo privilegio, demostrarlo con una captura real y que `desplegar.sh` deje F4 montado sin pasos a mano, salvo la carga con Python.
+- **Qué hace:** `72_permisos.sql` da `EXECUTE` sobre `BUSCADOR_API` a `ROL_CLIENTE` (que tiene `BRISA_APP`). `desplegar.sh` compila siempre el paquete y crea los índices Oracle Text y HNSW solo cuando los embeddings están completos. Si faltan, dice qué ejecutar, y si los índices están a medias, se para. `verificar.sh` comprueba el paquete, los índices y el permiso. `privilegios.sh` captura los privilegios de la aplicación, el catálogo y el analista mientras trabajan, lista los usados y los no usados y mide el espacio de la auditoría.
+- **Evidencia de ejecución:** `verificar.sh` da 22/22 PASS, `tests/acceso.sh` sigue en 20/20 y `docs/evidencias/F7/F7-privilegios.txt` muestra que BRISA_APP solo usa `EXECUTE ON BUSCADOR_API`.
+
+## Entrada 15 · F6 · herramienta de carga y E06 provisional
 
 - **Alumno:** E054
 - **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-09
@@ -196,3 +223,19 @@ Proyecto 02 · E054 · E048
 - **Propósito:** tener la medición de concurrencia lista para CA3 y CA4, y saber desde ya dónde está el límite de la plataforma.
 - **Qué hace:** lanza N sesiones que buscan sin pausa durante unos segundos y mide p50, p95, máximo y búsquedas/s. Cada 0,5 s muestrea `V$SESSION` para contar las búsquedas que esperan un bloqueo de fila (`enq: TX`) y la espera principal. Con `--conflicto`, CATALOGO2 actualiza a la vez 2.000 productos en lotes de 200 con COMMIT, en orden de `producto_id` (precio, y stock a 0 en la mitad). Cada búsqueda con talla se comprueba con `AS OF SCN` para CA4, y se mide el undo (`undo change vector size`) y los ORA-01555. Al terminar restaura los valores originales. Tiene un modo provisional (consulta filtrada como CATALOGO1) y otro `buscar` (procedimiento de F4 como BRISA_APP, con la llamada en `SQL_BUSCAR` para ajustarla a su firma).
 - **Evidencia de ejecución:** `docs/evidencias/F6/F6-carga-provisional.txt`: 0 bloqueos de fila, CA4 con 0 de 1.252 y el límite de CPU a partir de ~10 sesiones (`resmgr:cpu quantum`).
+
+## Entrada 16 · F6 · carga con `BUSCAR_HIBRIDA`, CA3, CA4 y diagnóstico del filtro
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-09
+- **Prompt (literal):**
+  > ya le he mandado eso a navarro y he creado el request vamos a seguir con el f6
+
+  > cuanto falta con las pruebas que lleva 32 min creo
+
+  > suspendi el pc sigue por donde ibas
+- **Código / acción recibida:** el modo `buscar` de `scripts/carga.py`, `tests/ca3.sh`, `tests/ca4.sh`, `sql/diagnostico_f6.sql`, las evidencias `docs/evidencias/F6/F6-carga-buscar.txt` y `F6-diagnostico-filtro.txt` y el apartado «Medido en F6 con `BUSCAR_HIBRIDA`» de ADR-004. La IA ejecutó la carga en el contenedor del alumno. La primera ejecución se repitió porque el PC se suspendió a mitad, y se comprobó que el catálogo volvía a sus valores originales (16.000 tallas sin stock).
+- **Dónde se usó:** F6, ya con F4 fusionado (#18).
+- **Propósito:** medir CA3 y CA4 con la búsqueda real y, como CA3 no se cumple, encontrar la causa para F5.
+- **Qué hace:** antes de medir, calcula el embedding de las 200 preguntas con `datos/buscar.py` (F4) y mide su coste aparte. Lanza cada búsqueda una vez para conocer los 842 productos que devuelven, y esos son los que actualiza el catálogo durante el conflicto (2.000 en lotes de 200, la mitad sin stock en todas las tallas). Las sesiones llaman a `BUSCAR_HIBRIDA` como `BRISA_APP`. CA4 comprueba con `AS OF SCN` que cada producto devuelto tenía stock en la talla pedida. Las búsquedas por segundo se calculan sobre la duración real del nivel. `ca3.sh` y `ca4.sh` siguen el contrato de `aceptacion.sh`: el valor va en la última línea. `diagnostico_f6.sql` cronometra la rama semántica con el filtro dentro y fuera del HNSW.
+- **Evidencia de ejecución:** `F6-carga-buscar.txt`: 0 bloqueos de fila, CA4 = 0 y p95 de 13,8 s con 50 sesiones (CA3 no se cumple). `F6-diagnostico-filtro.txt`: 0,75–1,6 s con el filtro dentro del HNSW y ~10 ms filtrando después.
