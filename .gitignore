@@ -11,3 +11,7 @@ AGENTS.md
 
 # Generado por desplegar.sh a partir de config/.env
 login.sql
+
+# Cachés locales de Python
+__pycache__/
+*.py[cod]

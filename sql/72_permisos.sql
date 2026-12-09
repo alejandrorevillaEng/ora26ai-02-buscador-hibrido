@@ -3,8 +3,8 @@
 -- Depende de los objetos de F2 (modelo) y F4 (procedimiento de búsqueda): cada bloque comprueba que
 -- su objeto existe y, si no, escribe "PEND" y sigue. Se puede repetir.
 -- Nombres que se esperan de F2/F4 (si cambian en sql/20_modelo.sql, se ajustan aquí):
---   PRODUCTOS, TALLAS_STOCK, SINONIMOS, PRODUCTOS_VEC, HISTORIAL_BUSQUEDAS(cliente_id, texto,
---   fecha, sin_resultados) y el procedimiento BUSCAR.
+--   PRODUCTOS, TALLAS_STOCK, SINONIMOS, PRODUCTOS_VEC, HISTORIAL_BUSQUEDAS(cliente_id, texto_busqueda,
+--   fecha_busqueda, sin_resultados) de sql/20_modelo.sql (F2) y el procedimiento BUSCAR (F4).
 WHENEVER SQLERROR EXIT FAILURE
 SET FEEDBACK OFF
 ALTER SESSION SET CONTAINER = IAPDB;
@@ -49,10 +49,10 @@ BEGIN
   -- 2. Vista de agregados para el analista: sin cliente_id, solo búsqueda normalizada, día y recuentos
   ejecutar('vista V_BUSQUEDAS_AGREGADAS',
     'CREATE OR REPLACE VIEW brisa_owner.v_busquedas_agregadas AS
-       SELECT LOWER(TRIM(texto)) AS busqueda, TRUNC(fecha) AS dia,
+       SELECT LOWER(TRIM(texto_busqueda)) AS busqueda, TRUNC(fecha_busqueda) AS dia,
               COUNT(*) AS veces, SUM(CASE WHEN sin_resultados = ''S'' THEN 1 ELSE 0 END) AS veces_sin_resultados
          FROM brisa_owner.historial_busquedas
-        GROUP BY LOWER(TRIM(texto)), TRUNC(fecha)');
+        GROUP BY LOWER(TRIM(texto_busqueda)), TRUNC(fecha_busqueda)');
   dar('SELECT', 'V_BUSQUEDAS_AGREGADAS', 'ROL_ANALISTA');
 
   -- 3. Data Redaction (FULL) sobre cliente_id para todo el que no sea operación (SYS está exento siempre)
@@ -77,7 +77,7 @@ BEGIN
   ejecutar('procedimiento PURGAR_HISTORIAL',
     'CREATE OR REPLACE PROCEDURE brisa_owner.purgar_historial AS
      BEGIN
-       DELETE FROM brisa_owner.historial_busquedas WHERE fecha < ADD_MONTHS(SYSDATE, -6);
+       DELETE FROM brisa_owner.historial_busquedas WHERE fecha_busqueda < ADD_MONTHS(SYSDATE, -6);
        COMMIT;
      END;');
   dar('EXECUTE', 'PURGAR_HISTORIAL', 'BRISA_OPS');
