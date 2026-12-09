@@ -3,12 +3,27 @@
 #   1) contenedor oraia-02 con volumen oraia-02-data y puerto 1502
 #   2) espera a que la base esté lista
 #   3) PDB IAPDB (sql/00_pdb.sql)
-#   4) prompt con el código del alumno (login.sql y glogin.sql del contenedor)
-#   5) verificar.sh
+#   4) Vector Pool para el índice HNSW (VECTOR_MEMORY_SIZE; la primera vez reinicia la base)
+#   5) organización física y operación (sql/10_tablespaces, 15_cuentas, 18_mantenimiento) [F3]
+#   6) prompt con el código del alumno (login.sql y glogin.sql del contenedor)
+#   7) verificar.sh
 # Uso: bash scripts/desplegar.sh
 set -euo pipefail
 source "$(dirname "$0")/config.sh"
 : "${ORACLE_PWD:?Falta ORACLE_PWD en config/.env}" "${IAADMIN_PWD:?Falta IAADMIN_PWD en config/.env}"
+: "${BRISA_APP_PWD:?Falta BRISA_APP_PWD en config/.env}" "${BRISA_OPS_PWD:?Falta BRISA_OPS_PWD en config/.env}"
+VECTOR_POOL=256M   # ADR-001: ~123 MB de vectores (80.000 x 384 x 4 B) más el grafo HNSW
+
+esperar_base() {
+  for ((t = 0; t <= 900; t += 10)); do
+    modo=$(printf 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0\nSELECT open_mode FROM v$database;\nEXIT\n' \
+           | sysdba 2>/dev/null | tr -d '[:space:]') || modo=''
+    [ "$modo" = "READWRITE" ] && { echo "Lista (t=${t}s)"; return 0; }
+    sleep 10
+  done
+  echo "La base no arrancó. Mira: docker logs --tail 50 $CONT" >&2; exit 1
+}
+valor() { printf 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0\n%s\nEXIT\n' "$1" | sysdba 2>/dev/null | tr -d '[:space:]'; }
 
 echo "== 1. Contenedor $CONT"
 if docker inspect "$CONT" >/dev/null 2>&1; then
@@ -21,18 +36,27 @@ else
 fi
 
 echo "== 2. Esperando a la base (máximo 15 min)"
-for ((t = 0; t <= 900; t += 10)); do
-  modo=$(printf 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0\nSELECT open_mode FROM v$database;\nEXIT\n' \
-         | sysdba 2>/dev/null | tr -d '[:space:]') || modo=''
-  [ "$modo" = "READWRITE" ] && { echo "Lista (t=${t}s)"; break; }
-  [ $t -eq 900 ] && { echo "La base no arrancó. Mira: docker logs --tail 50 $CONT" >&2; exit 1; }
-  sleep 10
-done
+esperar_base
 
 echo "== 3. PDB $PDB"
 { echo "DEFINE IAADMIN_PWD = \"$IAADMIN_PWD\""; cat sql/00_pdb.sql; } | sysdba
 
-echo "== 4. Prompt con el código $ALUMNO"
+echo "== 4. Vector Pool ($VECTOR_POOL)"
+actual=$(valor "SELECT value FROM v\$parameter WHERE name = 'vector_memory_size';")
+if [ "$actual" = "0" ]; then
+  echo "Está a 0: lo pongo en el SPFILE y reinicio la base (la PDB se abre sola por SAVE STATE)"
+  printf 'ALTER SYSTEM SET vector_memory_size = %s SCOPE = SPFILE;\nSHUTDOWN IMMEDIATE\nSTARTUP\nEXIT\n' "$VECTOR_POOL" | sysdba
+  esperar_base
+else
+  echo "Ya configurado: $actual bytes"
+fi
+
+echo "== 5. Organización física y operación (F3)"
+sysdba < sql/10_tablespaces.sql
+{ echo "DEFINE BRISA_APP_PWD = \"$BRISA_APP_PWD\""; echo "DEFINE BRISA_OPS_PWD = \"$BRISA_OPS_PWD\""; cat sql/15_cuentas.sql; } | sysdba
+sysdba < sql/18_mantenimiento.sql
+
+echo "== 6. Prompt con el código $ALUMNO"
 cat > login.sql <<SQL
 -- login.sql: GENERADO por scripts/desplegar.sh a partir de config/.env. No lo edites a mano
 DEFINE ESTUDIANTE = $ALUMNO
@@ -50,5 +74,5 @@ SET TIME ON
 REM proyecto02 fin
 SQL
 
-echo "== 5. Verificación"
+echo "== 7. Verificación"
 bash scripts/verificar.sh

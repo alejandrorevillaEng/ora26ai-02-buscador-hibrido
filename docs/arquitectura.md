@@ -98,4 +98,33 @@ El detalle (nombre + descripción, MiniLM multilingüe de 384 dimensiones y filt
 
 ## Previsión de capacidad
 
-> Se completa en F3 (A): el crecimiento al mes por tablespace y el mes en que se agotarían los 12 GB de Free y el límite de 1 GB del caso.
+> **Estimación de F3 (2026-12-08), hecha antes de cargar los datos.** Cuando exista la E02 (F2), se sustituye por los tamaños medidos en `dba_segments`.
+
+**Supuestos:**
+- El catálogo crece un **2 % al mes**: unos 1.600 productos nuevos.
+- Hay **10.000 búsquedas al día** de unos 100 B cada una en el historial, que se purga a los **6 meses** (ADR-005).
+- Los vectores son `VECTOR(384, FLOAT32)` = 1.536 B por producto.
+
+| Segmento | Tablespace | Tamaño inicial | Crecimiento al mes |
+|---|---|---|---|
+| `PRODUCTOS` (~350 B por fila) | BRISA_DATOS | ~35 MB | +0,7 MB |
+| `TALLAS_STOCK` (~400.000 filas) | BRISA_DATOS | ~15 MB | +0,3 MB |
+| `CLIENTES`, `SINONIMOS`, preguntas | BRISA_DATOS | < 2 MB | ~0 |
+| `HISTORIAL_BUSQUEDAS` | BRISA_DATOS | 0 | +30 MB; se estabiliza en **~180 MB** por la purga de 6 meses |
+| `PRODUCTOS_VEC` | BRISA_IA | ~135 MB | +2,7 MB |
+| Índice Oracle Text | BRISA_IA | ~15 MB | +0,3 MB |
+| Índices B-tree | BRISA_IDX | ~20 MB | +0,4 MB |
+| **Total en disco** | | **~220 MB** (~400 MB con el historial lleno, desde el mes 6) | **~+4,4 MB** a partir del mes 6 |
+
+**Cuándo se agotaría cada límite:**
+
+| Límite | Capacidad | Mes en que se agota | Comentario |
+|---|---|---|---|
+| **Vector Pool** (`VECTOR_MEMORY_SIZE` 256M) | El HNSW ocupa ~1,3 veces los vectores: ~160 MB hoy, +3,5 MB/mes | **unos 27 meses** | **Es el primer límite.** Las alertas de espacio no lo ven, así que `salud.sql` lo vigila en el apartado 8. Antes de agotarlo: subir el pool (hasta donde lo permitan los 2 GB de RAM) o bajar la dimensión del vector (ADR-002) |
+| Solución < 1 GB (caso) | ~400 MB estable, +4,4 MB/mes | no se puede superar | Los máximos suman 950 MB (ADR-001), así que antes se llenaría `BRISA_IA`. Holgado gracias a la purga del historial |
+| `BRISA_IA` (máx. 400 MB) | ~150 MB, +3 MB/mes | unos 83 meses (7 años) | **Segundo límite.** La alerta del 80 % salta en el mes ~57 |
+| `BRISA_DATOS` (máx. 400 MB) | ~230 MB estable, +1 MB/mes | unos 170 meses (14 años) | La alerta del 80 % salta en el mes ~90 |
+| `BRISA_IDX` (máx. 150 MB) | ~20 MB, +0,4 MB/mes | más de 25 años | |
+| 12 GB de Oracle Free | | no se alcanza a este ritmo | |
+
+**Conclusión para la dirección:** con este crecimiento, el disco no es el problema; lo es la **memoria del índice vectorial**. Con el pool actual hay margen para unos dos años. Pasado ese tiempo, o si el catálogo crece mucho más rápido, la edición Free (2 GB de RAM) se queda corta. Esto va como riesgo en el informe.

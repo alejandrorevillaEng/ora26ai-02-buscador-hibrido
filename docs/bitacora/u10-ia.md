@@ -73,3 +73,17 @@ Proyecto 02 · E054 · E048
 - **Propósito:** documentar las decisiones de IA y rendimiento aceptadas por el alumno antes de comenzar F2.
 - **Qué hace:** fija embeddings multilingües de 384 dimensiones sobre nombre y descripción, HNSW, RRF equilibrado con `k=60`, filtros adaptativos en la consulta híbrida, índices B-tree mínimos, estadísticas tras cambios relevantes y selección medida de `TARGET ACCURACY`.
 - **Evidencia de ejecución:** no aplica (documentos); el diff de la rama contiene los cambios.
+
+## Entrada 6 · F3 · organización física y operación
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-08
+- **Prompt (literal):**
+  > vale pue vams a seguir con lo mio
+
+  > Puestas, lanza
+- **Código / acción recibida:** `sql/10_tablespaces.sql`, `sql/15_cuentas.sql`, `sql/18_mantenimiento.sql`, `sql/salud.sql`, `scripts/salud.sh`, y los cambios en `scripts/desplegar.sh` (Vector Pool y pasos de F3), `scripts/verificar.sh` (6 comprobaciones nuevas) y `config/.env.example`. También la previsión de capacidad de `docs/arquitectura.md`. La IA ejecutó `desplegar.sh` en el contenedor del alumno, lo que reinició la base una vez para activar el Vector Pool, y lanzó el job a mano para comprobarlo.
+- **Dónde se usó:** F3 (rama `f3-operacion`), implementando el ADR-001.
+- **Propósito:** que la base se opere como en producción: espacio separado y limitado por tipo de dato, cuentas con el mínimo privilegio, mantenimiento automático, alertas de espacio y memoria para el índice HNSW.
+- **Qué hace:** crea los tablespaces `BRISA_DATOS`, `BRISA_IA` y `BRISA_IDX` con autoextend y un máximo. Crea `BRISA_OWNER` como cuenta solo de esquema (nadie puede entrar con ella; los objetos se crean como SYSDBA cambiando el esquema actual), `BRISA_APP` (solo puede conectarse) y `BRISA_OPS` (diccionario, jobs y estadísticas), con cuota solo para el dueño. Programa un job de estadísticas cada noche y alertas al 80 y al 90 % en cada tablespace. Pone `VECTOR_MEMORY_SIZE` a 256M en el SPFILE y reinicia, porque con 0 no se puede crear un índice HNSW (ORA-51962). `salud.sql` resume el espacio, el tamaño frente a 1 GB, las cuentas, las sesiones, los jobs, las alertas y el Vector Pool.
+- **Evidencia de ejecución:** `docs/evidencias/F3/F3-operacion.txt`.

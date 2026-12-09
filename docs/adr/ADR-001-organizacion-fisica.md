@@ -53,5 +53,5 @@ Los máximos suman **950 MB**, así que la propia base impide pasar del límite 
 
 - `sql/10_tablespaces.sql` y `sql/15_cuentas.sql`, ejecutados por `desplegar.sh`.
 - Evidencia E03 (F3): `DBA_TABLESPACES`, `DBA_TS_QUOTAS`, `DBA_USERS` y la salida de `salud.sql`.
-- Que `BRISA_OWNER` no pueda conectarse (ORA-01045) está entre las pruebas denegadas de `tests/acceso.sql` (F7).
+- Que `BRISA_OWNER` no pueda conectarse (ORA-01017, porque es una cuenta solo de esquema creada con `NO AUTHENTICATION`) está en la E03 y entre las pruebas denegadas de `tests/acceso.sql` (F7).
 - El tamaño total de los segmentos es menor de 1 GB (E02 y E03).

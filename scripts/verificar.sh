@@ -26,5 +26,21 @@ conecta=$(printf 'CONNECT iaadmin/"%s"@//localhost:1521/%s\nSET HEADING OFF FEED
           | docker exec -i "$CONT" sqlplus -s -L /nolog 2>/dev/null | grep -m1 -o "$PDB")
 comprobar "iaadmin conecta a $PDB por el servicio" "$conecta" "$PDB"
 
+# F3 · organización física y operación (ADR-001)
+enpdb() { consulta "ALTER SESSION SET CONTAINER = $PDB;
+$1"; }
+comprobar "tablespaces BRISA_DATOS, BRISA_IA y BRISA_IDX" \
+  "$(enpdb "SELECT COUNT(*) FROM dba_tablespaces WHERE tablespace_name IN ('BRISA_DATOS','BRISA_IA','BRISA_IDX');")" "3"
+comprobar "cuentas BRISA_OWNER, BRISA_APP y BRISA_OPS" \
+  "$(enpdb "SELECT COUNT(*) FROM dba_users WHERE username IN ('BRISA_OWNER','BRISA_APP','BRISA_OPS');")" "3"
+comprobar "BRISA_OWNER es solo de esquema (sin contraseña)" \
+  "$(enpdb "SELECT authentication_type FROM dba_users WHERE username = 'BRISA_OWNER';")" "NONE"
+comprobar "job de estadísticas activo" \
+  "$(enpdb "SELECT enabled FROM dba_scheduler_jobs WHERE owner = 'BRISA_OPS' AND job_name = 'J_ESTADISTICAS';")" "TRUE"
+comprobar "alertas de espacio en los 3 tablespaces" \
+  "$(enpdb "SELECT COUNT(*) FROM dba_thresholds WHERE metrics_name = 'Tablespace Space Usage' AND object_name LIKE 'BRISA%';")" "3"
+vp=$(consulta "SELECT CASE WHEN TO_NUMBER(value) > 0 THEN 'SI' ELSE 'NO' END FROM v\$parameter WHERE name = 'vector_memory_size';")
+comprobar "Vector Pool configurado (VECTOR_MEMORY_SIZE > 0)" "$vp" "SI"
+
 [ $fallos -eq 0 ] && echo "== Entorno OK" || echo "== $fallos comprobación(es) fallida(s)"
 exit $((fallos > 0))
