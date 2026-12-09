@@ -3,8 +3,10 @@
 -- les aplica el crecimiento y el máximo de esta versión. Los máximos suman 950 MB (< 1 GB del caso).
 -- La CDB no tiene db_create_file_dest, así que cada datafile lleva su ruta.
 WHENEVER SQLERROR EXIT FAILURE
-SET SERVEROUTPUT ON FEEDBACK OFF
+SET FEEDBACK OFF
 ALTER SESSION SET CONTAINER = IAPDB;
+-- SERVEROUTPUT después del cambio de contenedor: si va antes, no se ven los mensajes
+SET SERVEROUTPUT ON
 
 DECLARE
   PROCEDURE crear(p_ts VARCHAR2, p_fichero VARCHAR2, p_inicial VARCHAR2, p_next VARCHAR2, p_max VARCHAR2) IS

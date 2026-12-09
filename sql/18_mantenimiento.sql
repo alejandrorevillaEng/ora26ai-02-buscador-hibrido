@@ -4,8 +4,10 @@
 -- La purga del historial (6 meses, ADR-005) se añade en F7, cuando exista la tabla.
 -- Se puede repetir.
 WHENEVER SQLERROR EXIT FAILURE
-SET SERVEROUTPUT ON FEEDBACK OFF
+SET FEEDBACK OFF
 ALTER SESSION SET CONTAINER = IAPDB;
+-- SERVEROUTPUT después del cambio de contenedor: si va antes, no se ven los mensajes
+SET SERVEROUTPUT ON
 
 DECLARE
   n NUMBER;

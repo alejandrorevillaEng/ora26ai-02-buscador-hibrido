@@ -53,6 +53,6 @@ El dato sensible del caso es el **historial de búsquedas de cada cliente**. Es 
 
 ## Cómo se comprueba
 
-- `tests/acceso.sql` con **20 pruebas (10 permitidas y 10 denegadas)**, cada una con su resultado esperado (filas, 0 filas u ORA-01031). Por ejemplo: el analista no puede leer `HISTORIAL_BUSQUEDAS`, el catálogo ve `cliente_id` oculto y `BRISA_OWNER` no puede conectarse (ADR-001).
+- `tests/acceso.sh` con **20 pruebas (10 permitidas y 10 denegadas)**, cada una ejecutada con la cuenta del actor y con su resultado esperado (permitida, o denegada con ORA-00942, ORA-01031 u ORA-01017). Sin ningún privilegio sobre una tabla, Oracle responde ORA-00942 (como si no existiera) y no ORA-01031, así que tampoco revela que la tabla existe. Por ejemplo: el analista no puede leer `HISTORIAL_BUSQUEDAS`, el catálogo ve `cliente_id` oculto y `BRISA_OWNER` no puede conectarse (ADR-001).
 - Registros de `UNIFIED_AUDIT_TRAIL` generados por esas pruebas.
-- Evidencia E07.
+- Evidencia E07: `docs/evidencias/F7/F7-acceso.txt` (20/20 PASS el 2026-12-09, con la demostración de Redaction y el rastro de `UNIFIED_AUDIT_TRAIL`).

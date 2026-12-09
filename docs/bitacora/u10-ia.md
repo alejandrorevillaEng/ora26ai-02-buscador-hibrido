@@ -150,21 +150,48 @@ Proyecto 02 · E054 · E048
 - **Alumno:** E054
 - **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-09
 - **Prompt (literal):**
-  > revisa lo q esta y vamos a seguir qeu no se que le quedara a navarro
+  > revisa lo q esta y vamos a seguir con el esqueleto que aún no puso la review navarro
 - **Código / acción recibida:** `scripts/aceptacion.sh`. La IA lo probó en el contenedor del alumno con dos `tests/caN.sh` provisionales (uno que cumple y otro que no), que se borraron después.
 - **Dónde se usó:** Issue #11 (aceptación), adelantado mientras F2 está en marcha.
 - **Propósito:** tener desde ahora el script final que da PASS/FAIL por criterio, para que cada fase sepa qué tiene que entregar y cómo se va a comprobar.
 - **Qué hace:** primero exige que `verificar.sh` dé todo PASS. Después, para CA1–CA6, ejecuta `tests/caN.sh`, toma el número de la última línea y lo compara con el umbral del caso (recall ≥ 90 %, sin resultados < 5 %, p95 < 200 ms, 0 filas sin stock o sin talla, RTO ≤ 60 min y +20 puntos frente a la léxica). Si el script de un criterio aún no existe, lo marca PEND. Solo sale con 0 si los 6 dan PASS.
 - **Evidencia de ejecución:** se generará en la fase de aceptación, con `scripts/evidencia.sh aceptacion bash scripts/aceptacion.sh`. Hoy da 0 PASS, 0 FAIL y 6 PENDIENTES, con el entorno en 14/14.
 
-## Entrada 11 · F4 · embeddings e indice hibrido
+## Entrada 11 · F7 (primera parte) · roles, usuarios de prueba, auditoría y permisos condicionales
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-09
+- **Prompt (literal):**
+  > adelantar f7
+
+  > Puesta, lanza
+- **Código / acción recibida:** `sql/70_roles.sql`, `sql/72_permisos.sql`, `sql/75_auditoria.sql`, el paso 5c de `scripts/desplegar.sh`, 4 comprobaciones nuevas en `scripts/verificar.sh` y `PRUEBAS_PWD` en `config/.env.example`. También se ha movido `SET SERVEROUTPUT ON` detrás de `ALTER SESSION SET CONTAINER` en los scripts de F3, porque al cambiar de contenedor se perdía y no se veían los mensajes. La IA ejecutó `desplegar.sh` en el contenedor del alumno y probó `72_permisos.sql` con una tabla `HISTORIAL_BUSQUEDAS` provisional, que se borró después (`BRISA_OWNER` volvió a tener 0 objetos).
+- **Dónde se usó:** F7, adelantada mientras F2 está en marcha. Implementa el ADR-005.
+- **Propósito:** tener ya los controles que no dependen del modelo de datos, y dejar escritos los que sí dependen para que se apliquen solos cuando existan las tablas de F2 y el procedimiento de F4.
+- **Qué hace:** crea `ROL_CLIENTE`, `ROL_CATALOGO` y `ROL_ANALISTA`, con 3 usuarios de prueba por actor, y da `ROL_CLIENTE` a `BRISA_APP`. Activa la auditoría unificada de DDL sobre `BRISA_OWNER`, de cambios de privilegios y de logons fallidos, con retención de 90 días (un job mueve la marca de archivado y `DBMS_AUDIT_MGMT` purga cada 24 h). `72_permisos.sql` da los permisos mínimos por actor, crea la vista `V_BUSQUEDAS_AGREGADAS` (sin `cliente_id`), aplica Data Redaction FULL sobre `cliente_id`, audita cada SELECT sobre el historial y programa su purga a 6 meses. Cada bloque comprueba antes que su objeto exista y, si no, escribe PEND.
+- **Evidencia de ejecución:** `verificar.sh` da 18/18 PASS. En la prueba provisional, un usuario sin exención ve `cliente_id = 0` en las 3 filas, la vista agrupa «Vestido Rojo» y «vestido rojo » y la purga borra la búsqueda de hace 7 meses. Después de fusionarse F2 (#16), se adaptaron la vista y la purga a las columnas reales (`texto_busqueda` y `fecha_busqueda`), y el paso de seguridad se movió detrás del modelo (paso 6b de `desplegar.sh`). Con las tablas reales, `verificar.sh` da 19/19 y solo queda pendiente `BUSCAR` (F4). La evidencia E07 (con `tests/acceso.sql` y las 20 pruebas) se hará con los datos de F2 cargados.
+
+## Entrada 12 · F7 · pruebas de acceso y evidencia E07
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-09
+- **Prompt (literal):**
+  > Hecho las dos
+
+  > ademas navarro ya comento el f8 hago merge no ?
+- **Código / acción recibida:** `tests/acceso.sh` y la evidencia `docs/evidencias/F7/F7-acceso.txt`, además de los ajustes en ADR-005 y `arquitectura.md` (`acceso.sql` → `acceso.sh`). La IA cargó los datos de F2 en el contenedor del alumno con `datos/generar.py` de E048 (45 s, el mismo `catalog_hash` que la E02, así que es reproducible), ejecutó las pruebas y generó la evidencia.
+- **Dónde se usó:** F7, con las tablas y los datos de F2.
+- **Propósito:** demostrar con pruebas que fallarían si alguien rompiera el control que cada actor tiene solo lo que necesita (ADR-005), y dejar rastro de los accesos al dato personal.
+- **Qué hace:** ejecuta 20 sentencias, cada una conectada como el actor correspondiente (CATALOGO1–3, ANALISTA1–3, CLIENTE1–2, BRISA_APP, BRISA_OPS y BRISA_OWNER), y compara el resultado con el esperado. 10 deben funcionar: el catálogo lee y modifica productos, stock, sinónimos y vectores; el analista lee la vista de agregados; la app y el cliente se conectan; operación consulta los jobs y lanza la purga. Otras 10 deben fallar: nadie salvo operación toca el historial, el analista no ve clientes ni cambia productos, el catálogo no borra tablas, el cliente no lee tablas y `BRISA_OWNER` no entra. Después da un SELECT temporal a CATALOGO1 para enseñar que Redaction le muestra `cliente_id` = 0 y lo retira, y resume `UNIFIED_AUDIT_TRAIL`: lecturas permitidas (código 0), intentos denegados registrados (2004) y el inicio de sesión rechazado del dueño (1017).
+- **Evidencia de ejecución:** `docs/evidencias/F7/F7-acceso.txt`, 20 PASS y 0 FAIL.
+## Entrada 13 · F4 · embeddings e indice hibrido
 
 - **Alumno:** E048
 - **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-09
 - **Prompt (literal):**
   > Implementar F4 con embeddings MiniLM, Oracle Text, HNSW y consulta hibrida RRF; verificar el plan HNSW, probar la API y generar la evidencia E04.
-- **Codigo / accion recibida:** `datos/embeddings.py`, `datos/buscar.py`, `sql/30_ia.sql` y `sql/40_busqueda.sql`.
-- **Donde se uso:** F4, generacion de vectores y consulta hibrida.
+- **Codigo / accion recibida:** `datos/embeddings.py`, `datos/buscar.py`, `datos/evaluar.py`, `sql/30_ia.sql`, `sql/40_busqueda.sql`, `sql/evidencia_f4.sql` y `docs/evidencias/F4/F4-ia.txt`.
+- **Donde se uso:** F4, generacion de vectores, consulta hibrida y evidencia tecnica.
 - **Proposito:** cargar los 80.000 embeddings MiniLM de 384 dimensiones, crear Oracle Text y HNSW, y combinar las dos ramas mediante RRF con `k=60`.
 - **Que hace:** `embeddings.py` carga por bloques reanudables y confirma cada bloque. `buscar.py` genera el vector de la consulta y expone funciones reutilizables para F6. `BUSCADOR_API.BUSCAR_HIBRIDA` recibe ese vector, obtiene hasta 50 candidatos lexicos y semanticos, usa `FETCH APPROX` en la rama semantica, aplica talla y stock, y devuelve los 10 primeros con `producto_id` como primera columna y el origen `lexico`, `semantico` o `ambos`. `evaluar.py` permite medir las 200 preguntas de forma reproducible.
 - **Evidencia de ejecucion:** `docs/evidencias/F4/F4-ia.txt`, con `80000/80000` filas con embedding, `IX_PRODUCTOS_TEXT` e `IX_PRODUCTOS_HNSW` en estado `VALID`, plan con `VECTOR INDEX HNSW SCAN` y busqueda real con talla `M`.
