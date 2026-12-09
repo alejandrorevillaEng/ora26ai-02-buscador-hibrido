@@ -132,3 +132,27 @@ Proyecto 02 · E054 · E048
 - **Propósito:** confirmar el contrato final del historial con Alejandro, sin adelantar el procedimiento `BUSCAR` que corresponde a F4.
 - **Qué hace:** mantiene los nombres de tablas compartidos, deja a F4 la implementación del procedimiento de búsqueda y alinea las columnas con el contrato final acordado; recrea y recarga el modelo para comprobar que los recuentos y la evidencia siguen siendo válidos.
 - **Evidencia de ejecución:** `docs/evidencias/F2/F2-datos.txt`, regenerada después de la corrección.
+
+## Entrada 9 · F8 (primera parte) · ARCHIVELOG, FRA, RMAN y runbook
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-08
+- **Prompt (literal):**
+  > perfecto todo terminado seguimos 
+- **Código / acción recibida:** `sql/80_continuidad.sql`, `sql/rman_configurar.rman`, `scripts/backup.sh`, `docs/runbook-recuperacion.md` (borrador), los cambios en `scripts/desplegar.sh` (paso 5b) y en `scripts/verificar.sh` (3 comprobaciones), y la nota de lo medido en el ADR-006. La IA ejecutó `desplegar.sh` y `backup.sh` en el contenedor del alumno.
+- **Dónde se usó:** F8, primera parte. El simulacro de pérdida del índice vectorial queda para cuando exista F4.
+- **Propósito:** que los archivelogs y los backups sobrevivan a recrear el contenedor, y tener un backup diario validado y un procedimiento de recuperación escrito.
+- **Qué hace:** se vio que la base ya estaba en ARCHIVELOG, pero guardaba los archivelogs dentro del contenedor. `80_continuidad.sql` crea la FRA en el volumen (10G), fija una ventana de Flashback de 24 h (el RPO) y activa Flashback Database. `rman_configurar.rman` deja la retención en 7 días, el autobackup del controlfile y la política de borrado de archivelogs. `backup.sh` hace el backup completo con archivelogs, borra lo obsoleto y lo valida con `RESTORE DATABASE VALIDATE` sin restaurar nada. El runbook describe 5 escenarios, con los pasos y los tiempos que hay que medir.
+- **Evidencia de ejecución:** `docs/evidencias/F8/F8-backup-inicial.txt` (0 errores, 23 s).
+
+## Entrada 10 · Aceptación · esqueleto de `aceptacion.sh`
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-09
+- **Prompt (literal):**
+  > revisa lo q esta y vamos a seguir qeu no se que le quedara a navarro
+- **Código / acción recibida:** `scripts/aceptacion.sh`. La IA lo probó en el contenedor del alumno con dos `tests/caN.sh` provisionales (uno que cumple y otro que no), que se borraron después.
+- **Dónde se usó:** Issue #11 (aceptación), adelantado mientras F2 está en marcha.
+- **Propósito:** tener desde ahora el script final que da PASS/FAIL por criterio, para que cada fase sepa qué tiene que entregar y cómo se va a comprobar.
+- **Qué hace:** primero exige que `verificar.sh` dé todo PASS. Después, para CA1–CA6, ejecuta `tests/caN.sh`, toma el número de la última línea y lo compara con el umbral del caso (recall ≥ 90 %, sin resultados < 5 %, p95 < 200 ms, 0 filas sin stock o sin talla, RTO ≤ 60 min y +20 puntos frente a la léxica). Si el script de un criterio aún no existe, lo marca PEND. Solo sale con 0 si los 6 dan PASS.
+- **Evidencia de ejecución:** se generará en la fase de aceptación, con `scripts/evidencia.sh aceptacion bash scripts/aceptacion.sh`. Hoy da 0 PASS, 0 FAIL y 6 PENDIENTES, con el entorno en 14/14.

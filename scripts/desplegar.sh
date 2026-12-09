@@ -5,6 +5,7 @@
 #   3) PDB IAPDB (sql/00_pdb.sql)
 #   4) Vector Pool para el índice HNSW (VECTOR_MEMORY_SIZE; la primera vez reinicia la base)
 #   5) organización física y operación (sql/10_tablespaces, 15_cuentas, 18_mantenimiento) [F3]
+#  5b) continuidad: FRA en el volumen, Flashback y política de RMAN (sql/80_continuidad, rman_configurar) [F8]
 #   6) modelo de F2 (sql/20_modelo.sql)
 #   7) prompt con el código del alumno (login.sql y glogin.sql del contenedor)
 #   8) verificar.sh
@@ -56,6 +57,11 @@ echo "== 5. Organización física y operación (F3)"
 sysdba < sql/10_tablespaces.sql
 { echo "DEFINE BRISA_APP_PWD = \"$BRISA_APP_PWD\""; echo "DEFINE BRISA_OPS_PWD = \"$BRISA_OPS_PWD\""; cat sql/15_cuentas.sql; } | sysdba
 sysdba < sql/18_mantenimiento.sql
+
+echo "== 5b. Continuidad: ARCHIVELOG, FRA en el volumen, Flashback y política de RMAN (F8)"
+docker exec "$CONT" mkdir -p /opt/oracle/oradata/fra
+sysdba < sql/80_continuidad.sql
+docker exec -i "$CONT" rman target / < sql/rman_configurar.rman | grep -E "^CONFIGURE (RETENTION|CONTROLFILE AUTOBACKUP ON|BACKUP OPTIMIZATION|ARCHIVELOG DELETION)"
 
 echo "== 6. Modelo F2"
 modelo=$(printf 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0\nALTER SESSION SET CONTAINER = IAPDB;\nSELECT COUNT(*) FROM dba_tables WHERE owner = '\''BRISA_OWNER'\'' AND table_name IN ('\''PRODUCTOS'\'', '\''TALLAS_STOCK'\'', '\''SINONIMOS'\'', '\''CLIENTES'\'', '\''HISTORIAL_BUSQUEDAS'\'', '\''PRODUCTOS_VEC'\'', '\''PREGUNTAS_PRUEBA'\'', '\''PREGUNTAS_RELEVANTES'\'');\nEXIT\n' | sysdba 2>/dev/null | tr -d '[:space:]')

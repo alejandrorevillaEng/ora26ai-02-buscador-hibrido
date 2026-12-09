@@ -46,5 +46,10 @@ comprobar "Vector Pool configurado (VECTOR_MEMORY_SIZE > 0)" "$vp" "SI"
 comprobar "modelo F2 de BRISA_OWNER (8 tablas)" \
   "$(enpdb "SELECT COUNT(*) FROM dba_tables WHERE owner = 'BRISA_OWNER' AND table_name IN ('PRODUCTOS','TALLAS_STOCK','SINONIMOS','CLIENTES','HISTORIAL_BUSQUEDAS','PRODUCTOS_VEC','PREGUNTAS_PRUEBA','PREGUNTAS_RELEVANTES');")" "8"
 
+# F8 · continuidad (ADR-006)
+comprobar "base en ARCHIVELOG" "$(consulta "SELECT log_mode FROM v\$database;")" "ARCHIVELOG"
+comprobar "FRA dentro del volumen" "$(consulta "SELECT value FROM v\$parameter WHERE name = 'db_recovery_file_dest';")" "/opt/oracle/oradata/fra"
+comprobar "Flashback Database activado" "$(consulta "SELECT flashback_on FROM v\$database;")" "YES"
+
 [ $fallos -eq 0 ] && echo "== Entorno OK" || echo "== $fallos comprobación(es) fallida(s)"
 exit $((fallos > 0))
