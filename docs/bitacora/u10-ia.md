@@ -270,3 +270,15 @@ Proyecto 02 · E054 · E048
 - **Proposito:** separar la mejora real de la híbrida de la expansión léxica y comprobar generalización fuera de las 200 preguntas oficiales.
 - **Que hace:** CA6 compara la búsqueda léxica original con la híbrida sobre erratas y sinónimos; el control independiente usa seis consultas nuevas con atributos generados por la regla de F2.
 - **Evidencia de ejecucion:** CA6: léxico `54.63%`, híbrido `99.39%`, mejora `44.76 puntos`; consultas nuevas: `91.67%` de recall@10.
+
+## Entrada 20 · F5 · correcciones de revisión y contrato de aceptación
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-10
+- **Prompt (literal):**
+  > Corregir la revisión del PR de F5: última línea numérica en CA1/CA2/CA6, usuario de diagnóstico, intérprete Python, secuencia concurrente y escape de términos Oracle Text.
+- **Codigo / accion recibida:** ajustes en `tests/ca1.sh`, `tests/ca2.sh`, `tests/ca6.sh` y `sql/40_busqueda.sql`.
+- **Donde se uso:** F5, integración con `aceptacion.sh` y concurrencia de RF4.
+- **Proposito:** cumplir el contrato automatizado de aceptación y evitar fallos de permisos, intérprete o concurrencia.
+- **Que hace:** los scripts imprimen solo el valor numérico en la última línea; CA6 usa una conexión administrativa para la línea base; el Python es configurable; la secuencia de historial usa `CACHE 100`; los términos exactos de Oracle Text se escapan con llaves.
+- **Evidencia de ejecucion:** `bash -n` y `py_compile` correctos; la errata de control baja de aproximadamente 31 s a 3,2 s. El p95 de 50 sesiones queda pendiente de la repetición de F6.
