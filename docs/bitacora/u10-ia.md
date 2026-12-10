@@ -234,7 +234,9 @@ Proyecto 02 · E054 · E048
   > cuanto falta con las pruebas que lleva 32 min creo
 
   > suspendi el pc sigue por donde ibas
-- **Código / acción recibida:** el modo `buscar` de `scripts/carga.py`, `tests/ca3.sh`, `tests/ca4.sh`, `sql/diagnostico_f6.sql`, las evidencias `docs/evidencias/F6/F6-carga-buscar.txt` y `F6-diagnostico-filtro.txt` y el apartado «Medido en F6 con `BUSCAR_HIBRIDA`» de ADR-004. La IA ejecutó la carga en el contenedor del alumno. La primera ejecución se repitió porque el PC se suspendió a mitad, y se comprobó que el catálogo volvía a sus valores originales (16.000 tallas sin stock).
+
+  > Hecho
+- **Código / acción recibida:** el modo `buscar` de `scripts/carga.py`, `tests/ca3.sh`, `tests/ca4.sh`, `sql/diagnostico_f6.sql`, las evidencias `docs/evidencias/F6/F6-carga-buscar.txt` y `F6-diagnostico-filtro.txt` el apartado «Medido en F6 con `BUSCAR_HIBRIDA`» de ADR-004 (que pasa a aceptado) y la gráfica `docs/evidencias/F6/F6-usuarios-p95.svg` con `scripts/grafica_carga.py`, que lee la tabla de la E06 y escribe un SVG sin dependencias. La IA ejecutó la carga en el contenedor del alumno. La primera ejecución se repitió porque el PC se suspendió a mitad, y se comprobó que el catálogo volvía a sus valores originales (16.000 tallas sin stock).
 - **Dónde se usó:** F6, ya con F4 fusionado (#18).
 - **Propósito:** medir CA3 y CA4 con la búsqueda real y, como CA3 no se cumple, encontrar la causa para F5.
 - **Qué hace:** antes de medir, calcula el embedding de las 200 preguntas con `datos/buscar.py` (F4) y mide su coste aparte. Lanza cada búsqueda una vez para conocer los 842 productos que devuelven, y esos son los que actualiza el catálogo durante el conflicto (2.000 en lotes de 200, la mitad sin stock en todas las tallas). Las sesiones llaman a `BUSCAR_HIBRIDA` como `BRISA_APP`. CA4 comprueba con `AS OF SCN` que cada producto devuelto tenía stock en la talla pedida. Las búsquedas por segundo se calculan sobre la duración real del nivel. `ca3.sh` y `ca4.sh` siguen el contrato de `aceptacion.sh`: el valor va en la última línea. `diagnostico_f6.sql` cronometra la rama semántica con el filtro dentro y fuera del HNSW.

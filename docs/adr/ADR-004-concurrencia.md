@@ -1,6 +1,6 @@
 # ADR-004 · Concurrencia: aislamiento, bloqueos y reparto del trabajo simultáneo
 
-Estado: propuesta (2026-12-08) · Autor: E054 · Revisor: E048 · Tema: T8 · Fase: F6
+Estado: aceptado (2026-12-10; propuesto el 2026-12-08) · Autor: E054 · Revisor: E048 · Tema: T8 · Fase: F6
 
 ## Contexto
 
@@ -69,3 +69,5 @@ Con la búsqueda real de F4 (`BUSCADOR_API.BUSCAR_HIBRIDA`, tal como está en `m
 - **CA3 no se cumple, y no es por la concurrencia:** una búsqueda sola ya gasta unos 200 ms de CPU, frente a los 8 ms de presupuesto, y la base satura con unas 8 búsquedas/s (`resmgr:cpu quantum`). El embedding de la consulta (cliente Python) cuesta 12,6 ms de p50 y no está incluido.
 - **Causa (diagnóstico para F5, `sql/diagnostico_f6.sql` y `docs/evidencias/F6/F6-diagnostico-filtro.txt`):** el filtro de talla y stock dentro de la búsqueda HNSW (`VECTOR INDEX HNSW SCAN IN-FILTER`) tarda entre 0,75 y 1,6 s. Pidiendo 200 vecinos sin filtro y filtrando después, tarda ~10 ms. Es la «sobrecaptura» que ya preveía `arquitectura.md`. Es seguro porque solo el 4 % de las tallas está sin stock. El Vector Pool usa 142 de 224 MB.
 - **Siguiente paso:** F5 (ADR-003) cambia la rama semántica a sobrecaptura y filtro posterior, y `tests/ca3.sh` se repite sin tocar la herramienta.
+- **Gráfica para el informe:** `docs/evidencias/F6/F6-usuarios-p95.svg` (sesiones frente a p50 y p95, con el objetivo de 0,2 s), generada con `scripts/grafica_carga.py` a partir de la E06.
+- **Se acepta el ADR:** su decisión (READ COMMITTED, lotes de 200 ordenados por `producto_id`) cumple lo que tenía que garantizar, que es no bloquear la búsqueda y CA4. CA3 depende del coste de cada búsqueda (ADR-003, F5), no de la concurrencia.
