@@ -21,14 +21,14 @@ Las dos listas se fusionan en un único top-10, y **nunca se enseña un producto
 
 | | Criterio | Objetivo | Resultado | Estado |
 |---|---|---|---|---|
-| CA1 | Acierto de los 10 primeros resultados (recall@10) | ≥ 90 % | 79,4 % ⏳ (erratas 97,8 %, sinónimos 52,2 %) | En ajuste (F5) |
+| CA1 | Acierto de los 10 primeros resultados (recall@10) | ≥ 90 % | 99,6 % ⏳ (erratas 98,1 %, sinónimos 100 %) | Cumple (provisional) |
 | CA2 | Búsquedas sin resultados | < 5 % (hoy 18 %) | 0 % ⏳ | Cumple (provisional) |
 | CA3 | Tiempo de respuesta con 50 clientes a la vez (p95) | < 0,2 s | 13,8 s | **No cumple todavía**: causa localizada, arreglo en F5 |
 | CA4 | Productos sin stock o sin la talla en los resultados | 0 | **0** | **Cumple** |
 | CA5 | Recuperación tras perder el índice de IA | ≤ 1 h, mismo acierto | **0,7 min**, mismo acierto | **Cumple** |
 | CA6 | Mejora frente a buscar solo por palabras | ≥ +20 puntos | ⏳ | Pendiente (F5) |
 
-**Recomendación.** Seguir adelante con el buscador híbrido. Ya resuelve lo más caro del problema actual: **elimina las búsquedas vacías** y **acierta el 98 % de las búsquedas con erratas**. Es seguro (cumple el RGPD sobre el historial de búsquedas) y se recupera de su peor avería en menos de un minuto. Antes de ponerlo en producción hay que cerrar dos cosas que ya tienen el diagnóstico hecho: la **velocidad con muchos clientes a la vez** (CA3) y el **orden de los resultados en las búsquedas con sinónimos** (CA1).
+**Recomendación.** Seguir adelante con el buscador híbrido. Ya resuelve lo más caro del problema actual: **elimina las búsquedas vacías** y, en la prueba, **acierta en el 99,6 % de las búsquedas**, también con erratas y sinónimos. Es seguro (cumple el RGPD sobre el historial de búsquedas) y se recupera de su peor avería en menos de un minuto. Antes de ponerlo en producción queda una cosa, con el diagnóstico ya hecho: la **velocidad con muchos clientes a la vez** (CA3). Y conviene confirmar el acierto con búsquedas reales de clientes.
 
 # 2. La solución, en una página
 
@@ -56,8 +56,9 @@ Las dos listas se fusionan en un único top-10, y **nunca se enseña un producto
 Medida sobre 200 búsquedas de prueba (normales, con erratas, con sinónimos y búsquedas trampa), comprobando si cada resultado cumple lo pedido (tipo de prenda, color, ocasión y stock).
 
 - **Búsquedas sin resultados: 0 %**, frente al 18 % actual. Es el cambio de mayor impacto en ventas.
-- **Erratas: 97,8 % de acierto.**
-- **Sinónimos: 52,2 %.** Ampliar la búsqueda con la tabla de sinónimos del catálogo lo subió del 71,2 % al 79,4 % global, y es lo que falta para llegar al 90 %. El problema está en **el orden** de los resultados, no en encontrarlos, y se ajusta en F5.
+- **Acierto global: 99,6 %** (objetivo 90 %): erratas 98,1 %, búsquedas normales 100 % y sinónimos 100 %.
+- **Cómo se llegó:** la primera versión acertaba el 71,2 %. Ampliar la búsqueda con la tabla de sinónimos del catálogo la subió al 79,4 %, y ajustar el orden de los resultados (dar prioridad a las palabras cuando coinciden exactamente y mantener la fusión para erratas y peticiones vagas) la llevó al 99,6 %.
+- **Con cautela:** las búsquedas de prueba y la regla que decide si un resultado es correcto salen de los mismos atributos con los que se generó el catálogo. Una cifra tan alta hay que confirmarla con búsquedas reales.
 
 ## 3.2 Muchos clientes a la vez (CA3 y CA4)
 
@@ -102,7 +103,7 @@ El objetivo era recuperarse en menos de 1 hora sin perder más de 24 h de datos.
 # 5. Siguientes pasos
 
 1. **F5 · Velocidad:** filtrar talla y stock después de la búsqueda por significado y repetir la prueba de 50 clientes. Objetivo: 95 % de las búsquedas en menos de 0,2 s.
-2. **F5 · Acierto con sinónimos:** ajustar el orden de los resultados hasta superar el 90 % global sin perder lo ganado en erratas, y medir la mejora frente a la búsqueda solo por palabras (CA6).
+2. **F5 · Mejora frente a buscar solo por palabras (CA6):** medirla con el ajuste de orden ya aplicado.
 3. **Registrar las búsquedas sin resultados** (RF4), para que marketing vea qué piden los clientes y no encuentran.
 4. **F9 · Restauración en limpio:** comprobar que, desde la copia publicada, otra persona levanta el sistema completo en otro equipo.
 5. **Antes de producción:** copias fuera del portátil y una prueba con búsquedas reales de la tienda.
