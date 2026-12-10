@@ -1,0 +1,52 @@
+== EVIDENCIA proyecto=02 alumno=E054 hora=2026-12-09T17:55:11Z origen=F7-privilegios
+== EVIDENCIA contenedor=ab26adbcf750 pdb=IAPDB dbid=177146872 arranque=2026-12-08T20:33:58 scn=3297461
+== 1. Captura de privilegios BRISA_MINIMO (contexto: BRISA_APP, CATALOGO1 y ANALISTA1)
+captura activada
+== 2. Trabajo normal de cada actor
+-- BRISA_APP busca (BUSCAR_HIBRIDA con talla M):
+10 resultados devueltos
+-- CATALOGO1 consulta y cambia stock y precio (se deshace):
+80000 224
+-- ANALISTA1 consulta la vista de agregados:
+1600
+== 3. Resultado de la captura
+-- Privilegios USADOS (lo que cada actor necesita de verdad)
+
+USUARIO    PRIVILEGIO		      OBJETO				   VIA
+---------- -------------------------- ------------------------------------ --------------
+ANALISTA1  CREATE SESSION	      - 				   ANALISTA1
+ANALISTA1  SELECT		      BRISA_OWNER.V_BUSQUEDAS_AGREGADAS    ROL_ANALISTA
+BRISA_APP  CREATE SESSION	      - 				   BRISA_APP
+BRISA_APP  EXECUTE		      BRISA_OWNER.BUSCADOR_API		   ROL_CLIENTE
+CATALOGO1  CREATE SESSION	      - 				   CATALOGO1
+CATALOGO1  SELECT		      BRISA_OWNER.PRODUCTOS		   ROL_CATALOGO
+CATALOGO1  UPDATE		      BRISA_OWNER.PRODUCTOS		   ROL_CATALOGO
+CATALOGO1  SELECT		      BRISA_OWNER.SINONIMOS		   ROL_CATALOGO
+CATALOGO1  SELECT		      BRISA_OWNER.TALLAS_STOCK		   ROL_CATALOGO
+CATALOGO1  UPDATE		      BRISA_OWNER.TALLAS_STOCK		   ROL_CATALOGO
+-- Privilegios sobre BRISA_OWNER concedidos a sus roles y NO usados en la captura
+-- (los de ROL_CATALOGO son las altas y bajas de productos, sinónimos y vectores que ADR-005 justifica
+--  esta carga corta solo consulta y cambia stock y precio. ROL_CLIENTE y ROL_ANALISTA no deben salir aquí)
+
+VIA	       PRIVILEGIO		  OBJETO
+-------------- -------------------------- ------------------------------------
+ROL_CATALOGO   DELETE			  BRISA_OWNER.PRODUCTOS
+ROL_CATALOGO   INSERT			  BRISA_OWNER.PRODUCTOS
+ROL_CATALOGO   DELETE			  BRISA_OWNER.PRODUCTOS_VEC
+ROL_CATALOGO   INSERT			  BRISA_OWNER.PRODUCTOS_VEC
+ROL_CATALOGO   SELECT			  BRISA_OWNER.PRODUCTOS_VEC
+ROL_CATALOGO   UPDATE			  BRISA_OWNER.PRODUCTOS_VEC
+ROL_CATALOGO   DELETE			  BRISA_OWNER.SINONIMOS
+ROL_CATALOGO   INSERT			  BRISA_OWNER.SINONIMOS
+ROL_CATALOGO   UPDATE			  BRISA_OWNER.SINONIMOS
+ROL_CATALOGO   DELETE			  BRISA_OWNER.TALLAS_STOCK
+ROL_CATALOGO   INSERT			  BRISA_OWNER.TALLAS_STOCK
+-- Espacio de la auditoría unificada (retención de 90 días)
+
+ESPACIO
+-----------------------------------------------------------------------------------------------------------
+39.4 MB en 24 segmentos de AUDSYS
+
+RASTRO
+---------------------------------------------------------------------------------------------
+456 registros de auditoría; el más antiguo: 2026-12-08

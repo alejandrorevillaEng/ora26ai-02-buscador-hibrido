@@ -196,14 +196,32 @@ Proyecto 02 · E054 · E048
 - **Que hace:** `embeddings.py` carga por bloques reanudables y confirma cada bloque. `buscar.py` genera el vector de la consulta y expone funciones reutilizables para F6. `BUSCADOR_API.BUSCAR_HIBRIDA` recibe ese vector, obtiene hasta 50 candidatos lexicos y semanticos, usa `FETCH APPROX` en la rama semantica, aplica talla y stock, y devuelve los 10 primeros con `producto_id` como primera columna y el origen `lexico`, `semantico` o `ambos`. `evaluar.py` permite medir las 200 preguntas de forma reproducible.
 - **Evidencia de ejecucion:** `docs/evidencias/F4/F4-ia.txt`, con `80000/80000` filas con embedding, `IX_PRODUCTOS_TEXT` e `IX_PRODUCTOS_HNSW` en estado `VALID`, plan con `VECTOR INDEX HNSW SCAN` y busqueda real con talla `M`.
 
-## Entrada 17 · F8 (segunda parte) · simulacro de CA5
+## Entrada 14 · F7 (segunda parte) · permiso de búsqueda, captura de privilegios y F4 en el despliegue
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-09
+- **Prompt (literal):**
+
+  > torch (versión CPU, ~200 MB) y sentence-transformers, con pip, en tu entorno ~/.venv-abd;
+>el modelo paraphrase-multilingual-MiniLM-L12-v2 (~470 MB, de Hugging Face).
+
+>Después  genera los 80.000 embeddings en mi contenedor
+- **Código / acción recibida:** el `GRANT EXECUTE` sobre `BUSCADOR_API` en `sql/72_permisos.sql`, el paso 6b (F4) de `scripts/desplegar.sh`, 3 comprobaciones nuevas en `scripts/verificar.sh`, `tests/privilegios.sh`, la evidencia `docs/evidencias/F7/F7-privilegios.txt` y el apartado «Medido en F7» de ADR-005. La IA instaló torch (CPU) y sentence-transformers en el entorno Python del alumno, generó los 80.000 embeddings con `datos/embeddings.py` de E048 (17 min) y ejecutó `desplegar.sh` en su contenedor.
+- **Dónde se usó:** F7, después de fusionarse F4 (#18). También el despliegue (F1/F9).
+- **Propósito:** que la aplicación pueda buscar con el mínimo privilegio, demostrarlo con una captura real y que `desplegar.sh` deje F4 montado sin pasos a mano, salvo la carga con Python.
+- **Qué hace:** `72_permisos.sql` da `EXECUTE` sobre `BUSCADOR_API` a `ROL_CLIENTE` (que tiene `BRISA_APP`). `desplegar.sh` compila siempre el paquete y crea los índices Oracle Text y HNSW solo cuando los embeddings están completos. Si faltan, dice qué ejecutar, y si los índices están a medias, se para. `verificar.sh` comprueba el paquete, los índices y el permiso. `privilegios.sh` captura los privilegios de la aplicación, el catálogo y el analista mientras trabajan, lista los usados y los no usados y mide el espacio de la auditoría.
+- **Evidencia de ejecución:** `verificar.sh` da 22/22 PASS, `tests/acceso.sh` sigue en 20/20 y `docs/evidencias/F7/F7-privilegios.txt` muestra que BRISA_APP solo usa `EXECUTE ON BUSCADOR_API`.
+
+## Entrada 17 · F8 (segunda parte) · simulacro de CA5 y pérdida del índice de texto
 
 - **Alumno:** E054
 - **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-10
 - **Prompt (literal):**
   > vamos a seguir que me comento navarro que necesitaba lo que te mande de mi ya que si no no podia avanzar
-- **Código / acción recibida:** `tests/ca5.sh`, la evidencia `docs/evidencias/F8/F8-simulacro.txt`, los tiempos reales en `docs/runbook-recuperacion.md` y el apartado «Medido en F8» de ADR-006. La IA ejecutó el simulacro en el contenedor del alumno (incluido el Flashback de la PDB a un punto de restauración que se creó y se borró durante la prueba) y comprobó después que `verificar.sh` seguía en PASS y el catálogo intacto.
-- **Dónde se usó:** F8, después de fusionarse F4 (#18). Las entradas 14 a 16 están en las ramas `f7-busqueda` y `f6-concurrencia`.
+
+  > ok no se cuando actuara navarro vams a seguir
+- **Código / acción recibida:** `tests/ca5.sh`, `tests/texto.sh`, las evidencias `docs/evidencias/F8/F8-simulacro.txt` y `F8-texto.txt`, los tiempos reales en `docs/runbook-recuperacion.md` y el apartado «Medido en F8» de ADR-006. La IA ejecutó el simulacro en el contenedor del alumno (incluido el Flashback de la PDB a un punto de restauración que se creó y se borró durante la prueba) y comprobó después que `verificar.sh` seguía en PASS y el catálogo intacto.
+- **Dónde se usó:** F8, después de fusionarse F4 (#18).
 - **Propósito:** demostrar CA5 con un simulacro real y cronometrado de la pérdida del índice vectorial y decidir qué camino documentar.
 - **Qué hace:** mide el recall@10 de partida con `datos/evaluar.py` (F4) y crea el punto de restauración `RP_CA5`. Provoca el fallo (`DROP INDEX`) y mide la búsqueda sin índice. Camino A: recrea el índice con la sentencia de `sql/30_ia.sql`, que se lee del fichero en lugar de copiarla. Camino B: repite el fallo y hace `FLASHBACK PLUGGABLE DATABASE … TO RESTORE POINT` + `OPEN RESETLOGS`. Cronometra cada camino del fallo al servicio y vuelve a medir el recall. Sigue el contrato de `aceptacion.sh`: el RTO del camino más rápido va en la última línea y termina con código ≠ 0 si el recall no queda igual (±1).
-- **Evidencia de ejecución:** `F8-simulacro.txt`: RTO A 0,71 min y B 0,14 min, recall 28,79 → 28,79 en los dos, y la búsqueda responde sin índice (696 ms).
+- **Evidencia de ejecución:** `F8-simulacro.txt`: RTO A 0,71 min y B 0,14 min, recall 28,79 → 28,79 en los dos, y la búsqueda responde sin índice (696 ms). `F8-texto.txt`: sin el índice de texto, cada búsqueda falla con ORA-30600, y recrearlo con la sentencia de `sql/30_ia.sql` lleva el RTO a 0,06 min. Después, `verificar.sh` sigue en PASS.

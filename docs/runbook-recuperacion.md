@@ -2,7 +2,7 @@
 
 Procedimiento del ADR-006. Objetivos del caso: **RPO 24 h** (como mucho un día de datos perdido) y **RTO 1 h** (servicio de vuelta en menos de una hora, **incluidos el índice vectorial y el de Oracle Text**).
 
-> **Estado:** escenario 1 medido en el simulacro de F8 (2026-12-10, `tests/ca5.sh`, evidencia `docs/evidencias/F8/F8-simulacro.txt`), con los 80.000 productos y sus vectores. El escenario 2 sigue pendiente de medir.
+> **Estado:** escenario 1 medido en el simulacro de F8 (2026-12-10, `tests/ca5.sh`, evidencia `docs/evidencias/F8/F8-simulacro.txt`), con los 80.000 productos y sus vectores. El escenario 2, con `tests/texto.sh` (evidencia `docs/evidencias/F8/F8-texto.txt`).
 
 ## Qué protege a la base
 
@@ -62,10 +62,17 @@ Después de cualquiera de los dos: comprobar que el índice HNSW está en el Vec
 
 ## Escenario 2 · Pérdida del índice de Oracle Text
 
+Síntoma: **todas** las búsquedas fallan con `ORA-30600: Oracle Text error DRG-10599: column is not indexed`. Al contrario que el HNSW, sin este índice el buscador **sí se cae**, porque `CONTAINS` no puede funcionar sin él.
+
 ```sql
-ALTER INDEX brisa_owner.<índice_text> REBUILD;   -- o DROP + CREATE … INDEXTYPE IS CTXSYS.CONTEXT
+-- como SYSDBA, la misma sentencia de sql/30_ia.sql (F4)
+ALTER SESSION SET CONTAINER = IAPDB;
+ALTER SESSION SET CURRENT_SCHEMA = BRISA_OWNER;
+CREATE INDEX ix_productos_text ON productos(texto_busqueda)
+  INDEXTYPE IS CTXSYS.CONTEXT PARAMETERS ('SYNC (ON COMMIT)');
+-- si el índice existe pero está dañado: ALTER INDEX ix_productos_text REBUILD;
 ```
-Tiempo de reconstrucción: _pendiente (F8, con los 80.000 productos)_.
+**Medido (2026-12-10, 80.000 productos):** el índice se crea en **0,04 min** (unos 3 s) y el RTO total, del fallo al servicio, es de **0,06 min**, sin perder datos.
 
 ## Escenario 3 · Pérdida o corrupción de un datafile
 

@@ -57,3 +57,4 @@ Limitaciones de Oracle Free: no hay `RECOVER TABLE` ni paralelismo mayor que 1, 
 - **Camino B (Flashback PDB): RTO 0,14 min**, pero pierde todo lo posterior al punto de restauración, y la primera búsqueda tarda 2,8 s mientras se recarga el grafo. Se reserva para daños mayores que el índice.
 - **Hallazgo:** sin el índice, el buscador **no** se queda sin resultados, como suponía el contexto de este ADR. `FETCH APPROX` pasa a búsqueda exacta (696 ms). El impacto real de perder el índice es el coste de CPU con carga (F6), no la disponibilidad.
 - **CA5 se cumple:** RTO ≤ 60 min y recall igual (±1) en los dos caminos.
+- **Escenario 2 (Oracle Text), `tests/texto.sh`:** perder el índice de texto **sí** tumba el buscador (ORA-30600 / DRG-10599 en cada búsqueda), pero se recrea en 0,04 min. RTO 0,06 min y RPO 0. El índice más crítico es el que más rápido se recupera.
