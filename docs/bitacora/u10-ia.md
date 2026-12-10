@@ -211,8 +211,67 @@ Proyecto 02 · E054 · E048
 - **Propósito:** que la aplicación pueda buscar con el mínimo privilegio, demostrarlo con una captura real y que `desplegar.sh` deje F4 montado sin pasos a mano, salvo la carga con Python.
 - **Qué hace:** `72_permisos.sql` da `EXECUTE` sobre `BUSCADOR_API` a `ROL_CLIENTE` (que tiene `BRISA_APP`). `desplegar.sh` compila siempre el paquete y crea los índices Oracle Text y HNSW solo cuando los embeddings están completos. Si faltan, dice qué ejecutar, y si los índices están a medias, se para. `verificar.sh` comprueba el paquete, los índices y el permiso. `privilegios.sh` captura los privilegios de la aplicación, el catálogo y el analista mientras trabajan, lista los usados y los no usados y mide el espacio de la auditoría.
 - **Evidencia de ejecución:** `verificar.sh` da 22/22 PASS, `tests/acceso.sh` sigue en 20/20 y `docs/evidencias/F7/F7-privilegios.txt` muestra que BRISA_APP solo usa `EXECUTE ON BUSCADOR_API`.
+## Entrada 15 · F5 · diagnostico preliminar de rendimiento
 
-## Entrada 17 · F8 (segunda parte) · simulacro de CA5 y pérdida del índice de texto
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-10
+- **Prompt (literal):**
+  > Diagnosticar por separado la rama lexica, la rama semantica sin filtros y la rama semantica con filtros para preparar F5 sin modificar F6.
+- **Codigo / accion recibida:** `datos/diagnostico.py`, el ajuste de sobrecaptura en `sql/40_busqueda.sql` y la definicion de relevancia en `datos/evaluar.py` y ADR-002.
+- **Donde se uso:** F5, diagnostico de latencia y preparacion de CA1/CA2.
+- **Proposito:** separar el coste de Oracle Text, HNSW y los filtros de talla/stock antes de elegir una optimizacion.
+- **Que hace:** mide la rama lexica con `ACCUM` y fuzzy acotado, la rama semantica con 200 vecinos sin filtro y la misma rama con filtro posterior. La medicion preliminar queda fuera de la evidencia final de CA3 hasta validar el plan real del bind VECTOR y comparar `TARGET ACCURACY`.
+- **Evidencia de ejecucion:** medicion preliminar local: lexica `7377 ms`, semantica sin filtro `4681 ms` y semantica con filtro `463 ms`; no constituye PASS de CA3.
+
+## Entrada 16 · F5 · comparacion preliminar de `TARGET ACCURACY`
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-10
+- **Prompt (literal):**
+  > Comparar TARGET ACCURACY 90, 95 y 99 mediante vecinos aproximados frente a vecinos exactos, sin modificar datos ni permisos.
+- **Codigo / accion recibida:** reconstruccion controlada de `IX_PRODUCTOS_HNSW` con `TARGET ACCURACY` 90, 95 y 99 y consultas de control sobre `PRODUCTOS_VEC`.
+- **Donde se uso:** F5, seleccion preliminar del objetivo de precision del HNSW.
+- **Proposito:** comprobar si bajar la precision objetivo reduce el coste sin perder vecinos relevantes antes de medir la carga completa.
+- **Que hace:** compara los 200 vecinos aproximados con los 200 exactos para una consulta reproducible. Las tres configuraciones devolvieron una interseccion de `200/200`; la eleccion final queda pendiente de medir recall@10 y p95 con la carga real.
+- **Evidencia de ejecucion:** medicion preliminar en la base local; el indice se deja en `TARGET ACCURACY 95` hasta completar CA1/CA3.
+
+## Entrada 17 · F4/F5 · ranking adaptativo y calidad CA1
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-10
+- **Prompt (literal):**
+  > Medir CA1 con la regla real de generar.py y mejorar el ranking de consultas normales y sinonimos sin cambiar el contrato de F6.
+- **Codigo / accion recibida:** expansion de `SINONIMOS` y ranking adaptativo en `sql/40_busqueda.sql`; ajuste de `datos/evaluar.py` para recomputar la relevancia de las 200 preguntas.
+- **Donde se uso:** F4/F5, calidad del ranking y preparacion de CA1/CA6.
+- **Proposito:** evitar que candidatos semanticos que no cumplen categoria, color, ocasion o stock desplacen resultados validos cuando existe una coincidencia lexica exacta.
+- **Que hace:** sustituye sinonimos antes de la consulta exacta y usa la rama semantica solo cuando no existen coincidencias lexicas exactas; las erratas siguen usando fuzzy limitado y RRF.
+- **Evidencia de ejecucion:** recall@10 global `99.75%`; erratas `98.78%`; consultas normales `100%`; sinonimos `100%`; limite `100%`; sin resultados `0%`.
+
+## Entrada 18 · F4 · CA1/CA2/CA6 y registro de búsquedas
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-10
+- **Prompt (literal):**
+  > Preparar CA1, CA2 y CA6 con la regla real de generar.py, comprobar el sobreajuste y resolver RF4 sin cambiar la firma de BUSCAR_HIBRIDA.
+- **Codigo / accion recibida:** `datos/evaluar_ca6.py`, `tests/ca1.sh`, `tests/ca2.sh`, `tests/ca6.sh` y `BUSCADOR_API.REGISTRAR_BUSQUEDA` en `sql/40_busqueda.sql`.
+- **Donde se uso:** F4/F5, calidad, comparación léxica-híbrida y registro funcional.
+- **Proposito:** convertir las mediciones de calidad en criterios ejecutables y mantener separado el registro del historial del contrato de búsqueda usado por F6.
+- **Que hace:** CA1 y CA2 reutilizan la regla de relevancia de F2; CA6 compara la rama léxica con la híbrida en erratas y sinónimos. `REGISTRAR_BUSQUEDA` usa `SEQ_HISTORIAL_BUSQUEDAS` y permite que la aplicación registre búsquedas sin resultados mediante `EXECUTE` sobre el paquete.
+- **Evidencia de ejecucion:** scripts compilados y comprobados con `bash -n`; la medición de CA6 y la prueba independiente de sobreajuste quedan pendientes de ejecutarse con la base disponible.
+
+## Entrada 19 · F4 · CA6 y control independiente
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-10
+- **Prompt (literal):**
+  > Comprobar CA6 contra una línea base léxica sin expansión de sinonimos y probar preguntas nuevas fuera de preguntas.csv.
+- **Codigo / accion recibida:** `datos/evaluar_ca6.py` y `datos/evaluar_nuevas.py`, con `tests/preguntas_nuevas.csv`.
+- **Donde se uso:** F4, CA6 y control de sobreajuste.
+- **Proposito:** separar la mejora real de la híbrida de la expansión léxica y comprobar generalización fuera de las 200 preguntas oficiales.
+- **Que hace:** CA6 compara la búsqueda léxica original con la híbrida sobre erratas y sinónimos; el control independiente usa seis consultas nuevas con atributos generados por la regla de F2.
+- **Evidencia de ejecucion:** CA6: léxico `54.63%`, híbrido `99.39%`, mejora `44.76 puntos`; consultas nuevas: `91.67%` de recall@10.
+
+## Entrada 20 · F8 (segunda parte) · simulacro de CA5 y pérdida del índice de texto
 
 - **Alumno:** E054
 - **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-10
@@ -227,3 +286,17 @@ Proyecto 02 · E054 · E048
 - **Propósito:** demostrar CA5 con un simulacro real y cronometrado de la pérdida del índice vectorial y decidir qué camino documentar.
 - **Qué hace:** mide el recall@10 de partida con `datos/evaluar.py` (F4) y crea el punto de restauración `RP_CA5`. Provoca el fallo (`DROP INDEX`) y mide la búsqueda sin índice. Camino A: recrea el índice con la sentencia de `sql/30_ia.sql`, que se lee del fichero en lugar de copiarla. Camino B: repite el fallo y hace `FLASHBACK PLUGGABLE DATABASE … TO RESTORE POINT` + `OPEN RESETLOGS`. Cronometra cada camino del fallo al servicio y vuelve a medir el recall. Sigue el contrato de `aceptacion.sh`: el RTO del camino más rápido va en la última línea y termina con código ≠ 0 si el recall no queda igual (±1).
 - **Evidencia de ejecución:** `F8-simulacro.txt`: RTO A 0,71 min y B 0,14 min, recall 28,79 → 28,79 en los dos, y la búsqueda responde sin índice (696 ms). `F8-texto.txt`: sin el índice de texto, cada búsqueda falla con ORA-30600, y recrearlo con la sentencia de `sql/30_ia.sql` lleva el RTO a 0,06 min. Después, `verificar.sh` sigue en PASS.
+
+## Entrada 21 · F8 · CA5 repetido con el evaluador de F5
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-10
+- **Prompt (literal):**
+  > esta ultimas conversaciones de informaacion no las tengas en cuenta y haz esto que me ha mandado navarro
+
+  Pegado a continuación, el mensaje de E048: «PR #20 · F8: 1. Integra la rama f5-rendimiento del PR #22 en f8-simulacro. 2. Ejecuta tests/ca5.sh usando el datos/evaluar.py nuevo, basado en la regla de generar.py. 3. Sustituye docs/evidencias/F8/F8-simulacro.txt; no conserves el recall antiguo 28,79 como resultado final. 4. Actualiza ADR-006 y la bitácora si cambia algún número. 5. Comprueba que CA5 sigue dando RTO <= 60 min y recall igual después de recuperar.» (más los pasos equivalentes para el PR #21).
+- **Código / acción recibida:** integrar `f5-rendimiento` (#22) en `f8-simulacro` sin commit, resolviendo el conflicto de `u10-ia.md` (se mantiene el archivo de E048 y la entrada 17 de F8 pasa a ser la 20, al final). Desplegar `sql/40_busqueda.sql` de F5 en el contenedor, repetir `tests/ca5.sh` y sustituir `F8-simulacro.txt`. Actualizar las cifras de ADR-006 y del runbook. `tests/ca5.sh` no cambia.
+- **Dónde se usó:** F8 (PR #20), después del PR #22 de F5.
+- **Propósito:** que la evidencia de CA5 use la métrica de relevancia definitiva (la regla de `datos/generar.py`) en lugar del evaluador antiguo de F4.
+- **Qué hace:** lo mismo que la entrada 20, pero con la búsqueda adaptativa de F5 y el evaluador nuevo. El recall de partida es ahora 99,75. Con el ranking adaptativo, la rama semántica solo se usa cuando no hay coincidencia exacta, así que perder el índice HNSW afecta a pocas consultas (lo explica ADR-006).
+- **Evidencia de ejecución:** `F8-simulacro.txt` (2026-12-10T16:42Z, DBID 177146872): RTO A 0,71 min (RPO 0) y B 0,10 min, recall@10 99,75 → 99,75 en los dos caminos. Sin índice, la búsqueda responde en 182 ms. Última línea `0.10`, código 0.

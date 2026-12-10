@@ -27,7 +27,7 @@ En producción, `backup.sh` lo lanzaría `cron` todos los días a las 02:00.
 
 ## Escenario 1 · Pérdida del índice vectorial (el que se simula, CA5)
 
-Síntoma: el índice `IX_PRODUCTOS_HNSW` desaparece o queda inválido. Por ejemplo, `ORA-51962` tras reiniciar sin Vector Pool, o un `DROP INDEX` por error. **Medido en el simulacro: la búsqueda no se cae.** `FETCH APPROX` pasa a búsqueda exacta y sigue devolviendo resultados (696 ms frente a 818 ms con el índice, porque la búsqueda exacta con 80.000 vectores es barata). El riesgo real es el coste de CPU cuando hay carga, no que el buscador deje de responder.
+Síntoma: el índice `IX_PRODUCTOS_HNSW` desaparece o queda inválido. Por ejemplo, `ORA-51962` tras reiniciar sin Vector Pool, o un `DROP INDEX` por error. **Medido en el simulacro: la búsqueda no se cae.** `FETCH APPROX` pasa a búsqueda exacta y sigue devolviendo resultados (182 ms frente a 319 ms con el índice, con la búsqueda de F5: la búsqueda exacta con 80.000 vectores es barata y la rama semántica solo se usa cuando no hay coincidencia exacta). El riesgo real es el coste de CPU cuando hay carga, no que el buscador deje de responder.
 
 **Camino A · Reconstruir el índice** (no se pierde ningún dato: los vectores siguen en la tabla):
 ```sql
@@ -51,10 +51,10 @@ Después de cualquiera de los dos: comprobar que el índice HNSW está en el Vec
 
 | Medida (simulacro de F8, 2026-12-10) | Camino A · reconstruir | Camino B · Flashback PDB |
 |---|---|---|
-| Tiempo hasta servicio (RTO) | **0,71 min** (el índice se crea en 0,67 min) | **0,14 min** |
-| Primera búsqueda después | 846 ms | 2.832 ms (el grafo HNSW se vuelve a cargar en el Vector Pool) |
+| Tiempo hasta servicio (RTO) | **0,71 min** (el índice se crea en 0,67 min) | **0,10 min** |
+| Primera búsqueda después | 173 ms | 680 ms (el grafo HNSW se vuelve a cargar en el Vector Pool) |
 | Datos perdidos (RPO real) | **0** | **todo lo posterior al punto elegido** |
-| Recall@10 antes / después | 28,79 / 28,79 | 28,79 / 28,79 |
+| Recall@10 antes / después | 99,75 / 99,75 | 99,75 / 99,75 |
 
 **Qué camino usar:** el **A**, siempre que el daño sea solo el índice. Tarda menos de un minuto y no pierde nada. El B es más rápido, pero en un incidente real no hay un punto de restauración justo antes del fallo, así que se vuelve a un `TIMESTAMP` y **se pierden los cambios de catálogo** desde ese momento (precios, stock). Solo compensa si el daño va más allá del índice (por ejemplo, un borrado de datos). Las dos opciones quedan muy por debajo del RTO de 1 h.
 

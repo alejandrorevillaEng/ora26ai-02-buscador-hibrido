@@ -1,6 +1,6 @@
 # ADR-003 · Rendimiento: índices, estadísticas y precisión vectorial
 
-Estado: propuesta (2026-12-08) · Autor: E048 · Revisor: E054 · Tema: T6 · Fase: F5
+Estado: aceptado (2026-12-10; propuesto el 2026-12-08) · Autor: E048 · Revisor: E054 · Tema: T6 · Fase: F5
 
 ## Contexto
 
