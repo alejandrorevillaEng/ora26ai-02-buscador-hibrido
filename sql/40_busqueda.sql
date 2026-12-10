@@ -64,7 +64,8 @@ CREATE OR REPLACE PACKAGE BODY buscador_api AS
     SELECT COUNT(*)
     INTO l_coincidencias
     FROM productos
-    WHERE CONTAINS(texto_busqueda, l_consulta_exacta, 1) > 0;
+    WHERE CONTAINS(texto_busqueda, l_consulta_exacta, 1) > 0
+      AND ROWNUM = 1;
     IF l_coincidencias > 0 THEN
       -- Las coincidencias exactas evitan que vecinos semanticos irrelevantes desplacen resultados validos.
       l_consulta_lexica := l_consulta_exacta;
@@ -85,7 +86,7 @@ CREATE OR REPLACE PACKAGE BODY buscador_api AS
                   l_consulta_lexica,
                   1
                 ) > 0
-          ORDER BY SCORE(1) DESC, p.producto_id
+          ORDER BY SCORE(1) DESC
           FETCH FIRST 200 ROWS ONLY
         ) lex
         WHERE (
@@ -111,19 +112,19 @@ CREATE OR REPLACE PACKAGE BODY buscador_api AS
         FETCH FIRST 50 ROWS ONLY
       ),
       vecinos_semanticos AS (
-        SELECT /*+ MATERIALIZE */ v.producto_id,
+        SELECT v.producto_id,
                VECTOR_DISTANCE(v.embedding, p_embedding, COSINE) AS distancia
         FROM productos_vec v
-        WHERE l_coincidencias = 0
-          AND v.embedding IS NOT NULL
-        ORDER BY distancia, v.producto_id
+        WHERE v.embedding IS NOT NULL
+        ORDER BY distancia
         FETCH APPROX FIRST 20 ROWS ONLY
       ),
       candidatos_semanticos AS (
         SELECT producto_id,
                ROW_NUMBER() OVER (ORDER BY distancia, producto_id) AS puesto
         FROM vecinos_semanticos v
-        WHERE (
+        WHERE l_coincidencias = 0
+          AND (
                 p_talla IS NULL
                 OR EXISTS (
                   SELECT 1
