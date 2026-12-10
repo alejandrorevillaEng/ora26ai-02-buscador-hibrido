@@ -56,3 +56,12 @@ El dato sensible del caso es el **historial de búsquedas de cada cliente**. Es 
 - `tests/acceso.sh` con **20 pruebas (10 permitidas y 10 denegadas)**, cada una ejecutada con la cuenta del actor y con su resultado esperado (permitida, o denegada con ORA-00942, ORA-01031 u ORA-01017). Sin ningún privilegio sobre una tabla, Oracle responde ORA-00942 (como si no existiera) y no ORA-01031, así que tampoco revela que la tabla existe. Por ejemplo: el analista no puede leer `HISTORIAL_BUSQUEDAS`, el catálogo ve `cliente_id` oculto y `BRISA_OWNER` no puede conectarse (ADR-001).
 - Registros de `UNIFIED_AUDIT_TRAIL` generados por esas pruebas.
 - Evidencia E07: `docs/evidencias/F7/F7-acceso.txt` (20/20 PASS el 2026-12-09, con la demostración de Redaction y el rastro de `UNIFIED_AUDIT_TRAIL`).
+
+## Medido en F7 (segunda parte, 2026-12-09)
+
+`tests/privilegios.sh` (evidencia `docs/evidencias/F7/F7-privilegios.txt`) captura con `DBMS_PRIVILEGE_CAPTURE` el trabajo normal de BRISA_APP, CATALOGO1 y ANALISTA1:
+
+- **BRISA_APP solo usa `EXECUTE` sobre `BUSCADOR_API`** (por `ROL_CLIENTE`), además de `CREATE SESSION`. La aplicación no toca ninguna tabla.
+- **ANALISTA1 solo usa `SELECT` sobre `V_BUSQUEDAS_AGREGADAS`.**
+- **ROL_CLIENTE y ROL_ANALISTA no tienen ningún privilegio sin usar.** Los que quedan sin usar son de ROL_CATALOGO (altas y bajas de productos, sinónimos y vectores). Son las funciones del responsable de catálogo que justifica este ADR; la carga de la captura solo consulta y cambia stock y precio. Por eso la afirmación se matiza: ningún rol tiene privilegios que su actor no necesite, y los no usados en la captura están justificados uno a uno.
+- **Espacio de la auditoría:** 39,4 MB en AUDSYS el primer día de pruebas, con la retención de 90 días ya programada.

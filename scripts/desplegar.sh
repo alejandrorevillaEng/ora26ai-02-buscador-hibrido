@@ -7,7 +7,8 @@
 #   5) organización física y operación (sql/10_tablespaces, 15_cuentas, 18_mantenimiento) [F3]
 #  5b) continuidad: FRA en el volumen, Flashback y política de RMAN (sql/80_continuidad, rman_configurar) [F8]
 #   6) modelo de F2 (sql/20_modelo.sql)
-#  6b) seguridad: roles, usuarios de prueba, auditoría y permisos sobre objetos (sql/70, 75, 72) [F7]
+#  6b) búsqueda híbrida: paquete BUSCADOR_API y, con los embeddings cargados, índices Text y HNSW (sql/40, 30) [F4]
+#  6c) seguridad: roles, usuarios de prueba, auditoría y permisos sobre objetos (sql/70, 75, 72) [F7]
 #   7) prompt con el código del alumno (login.sql y glogin.sql del contenedor)
 #   8) verificar.sh
 # Uso: bash scripts/desplegar.sh
@@ -76,10 +77,30 @@ else
   exit 1
 fi
 
-echo "== 6b. Seguridad: roles por actor, usuarios de prueba, auditoría y permisos (F7)"
+echo "== 6b. Búsqueda híbrida (F4)"
+# Los datos (datos/generar.py) y los embeddings (datos/embeddings.py) se cargan con Python, fuera de este
+# script. Los índices se crean cuando los 80.000 embeddings están cargados: el HNSW se construye de una vez.
+sysdba < sql/40_busqueda.sql
+f4=$(printf 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0\nALTER SESSION SET CONTAINER = IAPDB;\nSELECT (SELECT COUNT(*) FROM dba_indexes WHERE owner = '\''BRISA_OWNER'\'' AND index_name IN ('\''IX_PRODUCTOS_TEXT'\'', '\''IX_PRODUCTOS_HNSW'\'')) || '\'' '\'' || (SELECT COUNT(*) FROM brisa_owner.productos) || '\'' '\'' || (SELECT COUNT(*) FROM brisa_owner.productos_vec WHERE embedding IS NOT NULL) FROM dual;\nEXIT\n' | sysdba 2>/dev/null | xargs)
+read -r indices productos vectores <<< "$f4"
+[[ "$indices,$productos,$vectores" =~ ^[0-9]+,[0-9]+,[0-9]+$ ]] || { echo "No pude leer el estado de F4: $f4" >&2; exit 1; }
+if [ "$indices" = "2" ]; then
+  echo "Índices Oracle Text y HNSW ya existían"
+elif [ "$indices" = "0" ] && [ "$productos" -gt 0 ] && [ "$vectores" = "$productos" ]; then
+  sysdba < sql/30_ia.sql
+elif [ "$indices" = "0" ]; then
+  echo "PEND  índices de F4: hay $vectores/$productos embeddings. Carga los datos y los embeddings y vuelve a lanzar desplegar.sh:"
+  echo "      ~/.venv-abd/bin/python datos/generar.py --porcentaje 100 --cargar --reiniciar --verificar"
+  echo "      ~/.venv-abd/bin/python datos/embeddings.py"
+else
+  echo "Índices de F4 a medias ($indices/2); no intento recrearlos automáticamente" >&2
+  exit 1
+fi
+
+echo "== 6c. Seguridad: roles por actor, usuarios de prueba, auditoría y permisos (F7)"
 { echo "DEFINE PRUEBAS_PWD = \"$PRUEBAS_PWD\""; cat sql/70_roles.sql; } | sysdba
 sysdba < sql/75_auditoria.sql
-sysdba < sql/72_permisos.sql   # va después del modelo F2; lo que dependa de F4 sale como PEND
+sysdba < sql/72_permisos.sql   # va después del modelo F2 y del paquete de F4
 
 echo "== 7. Prompt con el código $ALUMNO"
 cat > login.sql <<SQL

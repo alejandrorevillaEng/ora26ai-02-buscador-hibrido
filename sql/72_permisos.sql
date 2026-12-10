@@ -1,10 +1,10 @@
 -- sql/72_permisos.sql: permisos sobre objetos, Data Redaction, vista de agregados, auditoría del
 -- historial y purga a 6 meses (ADR-005). Dentro de IAPDB, como SYSDBA.
--- Depende de los objetos de F2 (modelo) y F4 (procedimiento de búsqueda): cada bloque comprueba que
+-- Depende de los objetos de F2 (modelo) y F4 (paquete de búsqueda): cada bloque comprueba que
 -- su objeto existe y, si no, escribe "PEND" y sigue. Se puede repetir.
 -- Nombres que se esperan de F2/F4 (si cambian en sql/20_modelo.sql, se ajustan aquí):
 --   PRODUCTOS, TALLAS_STOCK, SINONIMOS, PRODUCTOS_VEC, HISTORIAL_BUSQUEDAS(cliente_id, texto_busqueda,
---   fecha_busqueda, sin_resultados) de sql/20_modelo.sql (F2) y el procedimiento BUSCAR (F4).
+--   fecha_busqueda, sin_resultados) de sql/20_modelo.sql (F2) y el paquete BUSCADOR_API (sql/40_busqueda.sql, F4).
 WHENEVER SQLERROR EXIT FAILURE
 SET FEEDBACK OFF
 ALTER SESSION SET CONTAINER = IAPDB;
@@ -36,7 +36,7 @@ DECLARE
   END;
 BEGIN
   -- 1. Permisos mínimos por actor
-  dar('EXECUTE', 'BUSCAR', 'ROL_CLIENTE');
+  dar('EXECUTE', 'BUSCADOR_API', 'ROL_CLIENTE');   -- BRISA_APP lo recibe por ROL_CLIENTE
   FOR t IN (SELECT COLUMN_VALUE AS tabla FROM TABLE(sys.odcivarchar2list('PRODUCTOS', 'TALLAS_STOCK', 'SINONIMOS', 'PRODUCTOS_VEC'))) LOOP
     dar('SELECT, INSERT, UPDATE, DELETE', t.tabla, 'ROL_CATALOGO');
   END LOOP;
