@@ -196,13 +196,28 @@ Proyecto 02 · E054 · E048
 - **Que hace:** `embeddings.py` carga por bloques reanudables y confirma cada bloque. `buscar.py` genera el vector de la consulta y expone funciones reutilizables para F6. `BUSCADOR_API.BUSCAR_HIBRIDA` recibe ese vector, obtiene hasta 50 candidatos lexicos y semanticos, usa `FETCH APPROX` en la rama semantica, aplica talla y stock, y devuelve los 10 primeros con `producto_id` como primera columna y el origen `lexico`, `semantico` o `ambos`. `evaluar.py` permite medir las 200 preguntas de forma reproducible.
 - **Evidencia de ejecucion:** `docs/evidencias/F4/F4-ia.txt`, con `80000/80000` filas con embedding, `IX_PRODUCTOS_TEXT` e `IX_PRODUCTOS_HNSW` en estado `VALID`, plan con `VECTOR INDEX HNSW SCAN` y busqueda real con talla `M`.
 
-## Entrada 14 · F5 · diagnostico preliminar de rendimiento
+## Entrada 14 · F7 (segunda parte) · permiso de búsqueda, captura de privilegios y F4 en el despliegue
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-09
+- **Prompt (literal):**
+
+  > torch (versión CPU, ~200 MB) y sentence-transformers, con pip, en tu entorno ~/.venv-abd;
+>el modelo paraphrase-multilingual-MiniLM-L12-v2 (~470 MB, de Hugging Face).
+
+>Después  genera los 80.000 embeddings en mi contenedor
+- **Código / acción recibida:** el `GRANT EXECUTE` sobre `BUSCADOR_API` en `sql/72_permisos.sql`, el paso 6b (F4) de `scripts/desplegar.sh`, 3 comprobaciones nuevas en `scripts/verificar.sh`, `tests/privilegios.sh`, la evidencia `docs/evidencias/F7/F7-privilegios.txt` y el apartado «Medido en F7» de ADR-005. La IA instaló torch (CPU) y sentence-transformers en el entorno Python del alumno, generó los 80.000 embeddings con `datos/embeddings.py` de E048 (17 min) y ejecutó `desplegar.sh` en su contenedor.
+- **Dónde se usó:** F7, después de fusionarse F4 (#18). También el despliegue (F1/F9).
+- **Propósito:** que la aplicación pueda buscar con el mínimo privilegio, demostrarlo con una captura real y que `desplegar.sh` deje F4 montado sin pasos a mano, salvo la carga con Python.
+- **Qué hace:** `72_permisos.sql` da `EXECUTE` sobre `BUSCADOR_API` a `ROL_CLIENTE` (que tiene `BRISA_APP`). `desplegar.sh` compila siempre el paquete y crea los índices Oracle Text y HNSW solo cuando los embeddings están completos. Si faltan, dice qué ejecutar, y si los índices están a medias, se para. `verificar.sh` comprueba el paquete, los índices y el permiso. `privilegios.sh` captura los privilegios de la aplicación, el catálogo y el analista mientras trabajan, lista los usados y los no usados y mide el espacio de la auditoría.
+- **Evidencia de ejecución:** `verificar.sh` da 22/22 PASS, `tests/acceso.sh` sigue en 20/20 y `docs/evidencias/F7/F7-privilegios.txt` muestra que BRISA_APP solo usa `EXECUTE ON BUSCADOR_API`.
+## Entrada 15 · F5 · diagnostico preliminar de rendimiento
 
 - **Alumno:** E048
 - **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-10
 - **Prompt (literal):**
   > Diagnosticar por separado la rama lexica, la rama semantica sin filtros y la rama semantica con filtros para preparar F5 sin modificar F6.
-- **Codigo / accion recibida:** `datos/diagnostico.py`, el ajuste de sobrecaptura semantica en `sql/40_busqueda.sql` y la definicion de relevancia en `datos/evaluar.py` y ADR-002.
+- **Codigo / accion recibida:** `datos/diagnostico.py`, el ajuste de sobrecaptura en `sql/40_busqueda.sql` y la definicion de relevancia en `datos/evaluar.py` y ADR-002.
 - **Donde se uso:** F5, diagnostico de latencia y preparacion de CA1/CA2.
 - **Proposito:** separar el coste de Oracle Text, HNSW y los filtros de talla/stock antes de elegir una optimizacion.
 - **Que hace:** mide la rama lexica con `ACCUM` y fuzzy acotado, la rama semantica con 200 vecinos sin filtro y la misma rama con filtro posterior. La medicion preliminar queda fuera de la evidencia final de CA3 hasta validar el plan real del bind VECTOR y comparar `TARGET ACCURACY`.
