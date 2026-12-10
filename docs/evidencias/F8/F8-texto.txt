@@ -1,0 +1,14 @@
+== EVIDENCIA proyecto=02 alumno=E054 hora=2026-12-10T11:08:34Z origen=F8-texto
+== EVIDENCIA contenedor=ab26adbcf750 pdb=IAPDB dbid=177146872 arranque=2026-12-08T20:33:58 scn=3408573
+== 0. Antes del fallo
+búsqueda: responde con resultados en 716 ms
+
+== 1. Fallo: se pierde el índice de Oracle Text (DROP INDEX por error)
+12:08:35 índice IX_PRODUCTOS_TEXT borrado
+búsqueda sin el índice: ORA-30600: Oracle Text error DRG-10599: column is not indexed
+
+== 2. Recuperación: recrear el índice con la sentencia de sql/30_ia.sql
+índice recreado en 0.04 min · estado: VALID / VALID
+búsqueda: responde con resultados en 705 ms
+
+RTO (del fallo al servicio): 0.06 min · datos perdidos: 0
