@@ -45,7 +45,7 @@ def svg(filas: list[tuple[int, float, float]]) -> str:
          f'aria-label="Latencia p50 y p95 de la búsqueda según las sesiones a la vez">',
          f'<rect width="{W}" height="{H}" fill="#ffffff"/>',
          f'<text x="12" y="22" font-size="13" font-weight="bold" fill="{TEXTO}">Tiempo de búsqueda según las sesiones a la vez</text>',
-         f'<text x="12" y="39" font-size="10" fill="{TEXTO2}">BUSCAR_HIBRIDA antes de F5 · Oracle Free (2 CPU) · segundos</text>']
+         f'<text x="12" y="39" font-size="10" fill="{TEXTO2}">BUSCAR_HIBRIDA de F5 · Oracle Free (2 CPU) · segundos</text>']
     for v in range(0, ytope + 1, paso):                                   # rejilla y eje Y
         p.append(f'<line x1="{X0}" x2="{X1}" y1="{y(v):.1f}" y2="{y(v):.1f}" stroke="{REJILLA}" stroke-width="1"/>')
         p.append(f'<text x="{X0 - 6}" y="{y(v) + 3.5:.1f}" font-size="10" fill="{TEXTO2}" text-anchor="end">{v} s</text>')

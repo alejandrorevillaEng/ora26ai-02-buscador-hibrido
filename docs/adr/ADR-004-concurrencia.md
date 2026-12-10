@@ -54,7 +54,7 @@ Con `scripts/carga.sh` en modo provisional (una consulta filtrada sin IA, mientr
 
 ## Medido en F6 con `BUSCAR_HIBRIDA` (2026-12-09)
 
-Con la búsqueda real de F4 (`BUSCADOR_API.BUSCAR_HIBRIDA`, tal como está en `main` antes de F5), llamada como `BRISA_APP` (E06: `docs/evidencias/F6/F6-carga-buscar.txt`):
+Con la búsqueda real de F4 (`BUSCADOR_API.BUSCAR_HIBRIDA`, tal como está en `main` antes de F5), llamada como `BRISA_APP` (primera versión de la E06, `docs/evidencias/F6/F6-carga-buscar.txt` en el commit `df6e8f1`):
 
 | Sesiones | p50 | p95 | Búsquedas/s | Bloqueos de fila |
 |---|---|---|---|---|
@@ -71,3 +71,22 @@ Con la búsqueda real de F4 (`BUSCADOR_API.BUSCAR_HIBRIDA`, tal como está en `m
 - **Siguiente paso:** F5 (ADR-003) cambia la rama semántica a sobrecaptura y filtro posterior, y `tests/ca3.sh` se repite sin tocar la herramienta.
 - **Gráfica para el informe:** `docs/evidencias/F6/F6-usuarios-p95.svg` (sesiones frente a p50 y p95, con el objetivo de 0,2 s), generada con `scripts/grafica_carga.py` a partir de la E06.
 - **Se acepta el ADR:** su decisión (READ COMMITTED, lotes de 200 ordenados por `producto_id`) cumple lo que tenía que garantizar, que es no bloquear la búsqueda y CA4. CA3 depende del coste de cada búsqueda (ADR-003, F5), no de la concurrencia.
+
+## Medido en F6 con la búsqueda de F5 (2026-12-10)
+
+Misma herramienta y mismas pruebas, con `BUSCAR_HIBRIDA` del PR #22: filtros fuera del HNSW (sobrecaptura de 200 vecinos) y ranking adaptativo (E06: `docs/evidencias/F6/F6-carga-buscar.txt`):
+
+| Sesiones | p50 | p95 | Búsquedas/s | Bloqueos de fila |
+|---|---|---|---|---|
+| 1 | 6 ms | 88 ms | 42,7 | 0 |
+| 10 | 26 ms | 799 ms | 70,0 | 0 |
+| 25 | 158 ms | 1.323 ms | 66,5 | 0 |
+| 50 | 373 ms | 3.516 ms | 56,8 | 0 |
+| 50 + catálogo (2.000 productos) | 24 ms | 696 ms | 61,1 | 0 |
+| `tests/ca3.sh` (50 sesiones, 30 s) | | **2.487 ms** | | |
+
+- **La decisión de este ADR se sigue cumpliendo:** 0 bloqueos de fila y 0 esperas del catálogo. Los 10 lotes de 200 terminan en 6,9 s (antes 39,7 s), con 0,99 MB de undo y ningún ORA-01555.
+- **CA4 = 0:** 1.130 búsquedas con talla comprobadas `AS OF SCN` (antes 185, porque ahora la base responde más búsquedas en el mismo tiempo) y 0 productos sin stock.
+- **CA3 mejora de 13,8 s a 2,5 s, pero sigue sin cumplirse.** La base atiende unas 60–70 búsquedas/s, y 50 sesiones sin pausa con p95 < 200 ms necesitan unas 250. La espera principal sigue siendo `resmgr:cpu quantum`: la CPU, no los bloqueos.
+- **Qué búsquedas cuestan (1 sesión, las 200 preguntas, la mejor de 3):** normales p50 4 ms, sinónimos 9 ms, **erratas 81 ms (p95 99 ms)**. Las 41 erratas son el 20 % de las preguntas, pero se llevan casi el 75 % de la CPU: son las que no tienen coincidencia exacta y pasan por fuzzy y por la rama semántica. La media es de 22 ms por búsqueda, y el presupuesto es de 8 ms.
+- **Siguiente paso (F5, ADR-003):** bajar el coste del camino de las erratas. `tests/ca3.sh` se repite después sin tocar la herramienta.

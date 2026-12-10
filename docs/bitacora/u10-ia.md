@@ -211,8 +211,67 @@ Proyecto 02 · E054 · E048
 - **Propósito:** que la aplicación pueda buscar con el mínimo privilegio, demostrarlo con una captura real y que `desplegar.sh` deje F4 montado sin pasos a mano, salvo la carga con Python.
 - **Qué hace:** `72_permisos.sql` da `EXECUTE` sobre `BUSCADOR_API` a `ROL_CLIENTE` (que tiene `BRISA_APP`). `desplegar.sh` compila siempre el paquete y crea los índices Oracle Text y HNSW solo cuando los embeddings están completos. Si faltan, dice qué ejecutar, y si los índices están a medias, se para. `verificar.sh` comprueba el paquete, los índices y el permiso. `privilegios.sh` captura los privilegios de la aplicación, el catálogo y el analista mientras trabajan, lista los usados y los no usados y mide el espacio de la auditoría.
 - **Evidencia de ejecución:** `verificar.sh` da 22/22 PASS, `tests/acceso.sh` sigue en 20/20 y `docs/evidencias/F7/F7-privilegios.txt` muestra que BRISA_APP solo usa `EXECUTE ON BUSCADOR_API`.
+## Entrada 15 · F5 · diagnostico preliminar de rendimiento
 
-## Entrada 15 · F6 · herramienta de carga y E06 provisional
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-10
+- **Prompt (literal):**
+  > Diagnosticar por separado la rama lexica, la rama semantica sin filtros y la rama semantica con filtros para preparar F5 sin modificar F6.
+- **Codigo / accion recibida:** `datos/diagnostico.py`, el ajuste de sobrecaptura en `sql/40_busqueda.sql` y la definicion de relevancia en `datos/evaluar.py` y ADR-002.
+- **Donde se uso:** F5, diagnostico de latencia y preparacion de CA1/CA2.
+- **Proposito:** separar el coste de Oracle Text, HNSW y los filtros de talla/stock antes de elegir una optimizacion.
+- **Que hace:** mide la rama lexica con `ACCUM` y fuzzy acotado, la rama semantica con 200 vecinos sin filtro y la misma rama con filtro posterior. La medicion preliminar queda fuera de la evidencia final de CA3 hasta validar el plan real del bind VECTOR y comparar `TARGET ACCURACY`.
+- **Evidencia de ejecucion:** medicion preliminar local: lexica `7377 ms`, semantica sin filtro `4681 ms` y semantica con filtro `463 ms`; no constituye PASS de CA3.
+
+## Entrada 16 · F5 · comparacion preliminar de `TARGET ACCURACY`
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-10
+- **Prompt (literal):**
+  > Comparar TARGET ACCURACY 90, 95 y 99 mediante vecinos aproximados frente a vecinos exactos, sin modificar datos ni permisos.
+- **Codigo / accion recibida:** reconstruccion controlada de `IX_PRODUCTOS_HNSW` con `TARGET ACCURACY` 90, 95 y 99 y consultas de control sobre `PRODUCTOS_VEC`.
+- **Donde se uso:** F5, seleccion preliminar del objetivo de precision del HNSW.
+- **Proposito:** comprobar si bajar la precision objetivo reduce el coste sin perder vecinos relevantes antes de medir la carga completa.
+- **Que hace:** compara los 200 vecinos aproximados con los 200 exactos para una consulta reproducible. Las tres configuraciones devolvieron una interseccion de `200/200`; la eleccion final queda pendiente de medir recall@10 y p95 con la carga real.
+- **Evidencia de ejecucion:** medicion preliminar en la base local; el indice se deja en `TARGET ACCURACY 95` hasta completar CA1/CA3.
+
+## Entrada 17 · F4/F5 · ranking adaptativo y calidad CA1
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-10
+- **Prompt (literal):**
+  > Medir CA1 con la regla real de generar.py y mejorar el ranking de consultas normales y sinonimos sin cambiar el contrato de F6.
+- **Codigo / accion recibida:** expansion de `SINONIMOS` y ranking adaptativo en `sql/40_busqueda.sql`; ajuste de `datos/evaluar.py` para recomputar la relevancia de las 200 preguntas.
+- **Donde se uso:** F4/F5, calidad del ranking y preparacion de CA1/CA6.
+- **Proposito:** evitar que candidatos semanticos que no cumplen categoria, color, ocasion o stock desplacen resultados validos cuando existe una coincidencia lexica exacta.
+- **Que hace:** sustituye sinonimos antes de la consulta exacta y usa la rama semantica solo cuando no existen coincidencias lexicas exactas; las erratas siguen usando fuzzy limitado y RRF.
+- **Evidencia de ejecucion:** recall@10 global `99.75%`; erratas `98.78%`; consultas normales `100%`; sinonimos `100%`; limite `100%`; sin resultados `0%`.
+
+## Entrada 18 · F4 · CA1/CA2/CA6 y registro de búsquedas
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-10
+- **Prompt (literal):**
+  > Preparar CA1, CA2 y CA6 con la regla real de generar.py, comprobar el sobreajuste y resolver RF4 sin cambiar la firma de BUSCAR_HIBRIDA.
+- **Codigo / accion recibida:** `datos/evaluar_ca6.py`, `tests/ca1.sh`, `tests/ca2.sh`, `tests/ca6.sh` y `BUSCADOR_API.REGISTRAR_BUSQUEDA` en `sql/40_busqueda.sql`.
+- **Donde se uso:** F4/F5, calidad, comparación léxica-híbrida y registro funcional.
+- **Proposito:** convertir las mediciones de calidad en criterios ejecutables y mantener separado el registro del historial del contrato de búsqueda usado por F6.
+- **Que hace:** CA1 y CA2 reutilizan la regla de relevancia de F2; CA6 compara la rama léxica con la híbrida en erratas y sinónimos. `REGISTRAR_BUSQUEDA` usa `SEQ_HISTORIAL_BUSQUEDAS` y permite que la aplicación registre búsquedas sin resultados mediante `EXECUTE` sobre el paquete.
+- **Evidencia de ejecucion:** scripts compilados y comprobados con `bash -n`; la medición de CA6 y la prueba independiente de sobreajuste quedan pendientes de ejecutarse con la base disponible.
+
+## Entrada 19 · F4 · CA6 y control independiente
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-10
+- **Prompt (literal):**
+  > Comprobar CA6 contra una línea base léxica sin expansión de sinonimos y probar preguntas nuevas fuera de preguntas.csv.
+- **Codigo / accion recibida:** `datos/evaluar_ca6.py` y `datos/evaluar_nuevas.py`, con `tests/preguntas_nuevas.csv`.
+- **Donde se uso:** F4, CA6 y control de sobreajuste.
+- **Proposito:** separar la mejora real de la híbrida de la expansión léxica y comprobar generalización fuera de las 200 preguntas oficiales.
+- **Que hace:** CA6 compara la búsqueda léxica original con la híbrida sobre erratas y sinónimos; el control independiente usa seis consultas nuevas con atributos generados por la regla de F2.
+- **Evidencia de ejecucion:** CA6: léxico `54.63%`, híbrido `99.39%`, mejora `44.76 puntos`; consultas nuevas: `91.67%` de recall@10.
+
+## Entrada 22 · F6 · herramienta de carga y E06 provisional
 
 - **Alumno:** E054
 - **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-09
@@ -224,7 +283,7 @@ Proyecto 02 · E054 · E048
 - **Qué hace:** lanza N sesiones que buscan sin pausa durante unos segundos y mide p50, p95, máximo y búsquedas/s. Cada 0,5 s muestrea `V$SESSION` para contar las búsquedas que esperan un bloqueo de fila (`enq: TX`) y la espera principal. Con `--conflicto`, CATALOGO2 actualiza a la vez 2.000 productos en lotes de 200 con COMMIT, en orden de `producto_id` (precio, y stock a 0 en la mitad). Cada búsqueda con talla se comprueba con `AS OF SCN` para CA4, y se mide el undo (`undo change vector size`) y los ORA-01555. Al terminar restaura los valores originales. Tiene un modo provisional (consulta filtrada como CATALOGO1) y otro `buscar` (procedimiento de F4 como BRISA_APP, con la llamada en `SQL_BUSCAR` para ajustarla a su firma).
 - **Evidencia de ejecución:** `docs/evidencias/F6/F6-carga-provisional.txt`: 0 bloqueos de fila, CA4 con 0 de 1.252 y el límite de CPU a partir de ~10 sesiones (`resmgr:cpu quantum`).
 
-## Entrada 16 · F6 · carga con `BUSCAR_HIBRIDA`, CA3, CA4 y diagnóstico del filtro
+## Entrada 23 · F6 · carga con `BUSCAR_HIBRIDA`, CA3, CA4 y diagnóstico del filtro
 
 - **Alumno:** E054
 - **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-09
@@ -241,3 +300,17 @@ Proyecto 02 · E054 · E048
 - **Propósito:** medir CA3 y CA4 con la búsqueda real y, como CA3 no se cumple, encontrar la causa para F5.
 - **Qué hace:** antes de medir, calcula el embedding de las 200 preguntas con `datos/buscar.py` (F4) y mide su coste aparte. Lanza cada búsqueda una vez para conocer los 842 productos que devuelven, y esos son los que actualiza el catálogo durante el conflicto (2.000 en lotes de 200, la mitad sin stock en todas las tallas). Las sesiones llaman a `BUSCAR_HIBRIDA` como `BRISA_APP`. CA4 comprueba con `AS OF SCN` que cada producto devuelto tenía stock en la talla pedida. Las búsquedas por segundo se calculan sobre la duración real del nivel. `ca3.sh` y `ca4.sh` siguen el contrato de `aceptacion.sh`: el valor va en la última línea. `diagnostico_f6.sql` cronometra la rama semántica con el filtro dentro y fuera del HNSW.
 - **Evidencia de ejecución:** `F6-carga-buscar.txt`: 0 bloqueos de fila, CA4 = 0 y p95 de 13,8 s con 50 sesiones (CA3 no se cumple). `F6-diagnostico-filtro.txt`: 0,75–1,6 s con el filtro dentro del HNSW y ~10 ms filtrando después.
+
+## Entrada 24 · F6 · CA3 y CA4 repetidos con la búsqueda de F5
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-10
+- **Prompt (literal):**
+  > esta ultimas conversaciones de informaacion no las tengas en cuenta y haz esto que me ha mandado navarro
+
+  Pegado a continuación, el mensaje de E048: «PR #21 · F6: 1. Usa la versión de BUSCAR_HIBRIDA de F5 con filtros fuera de HNSW y ranking adaptativo. 2. Ejecuta tests/ca3.sh con 50 sesiones y actualiza F6-carga-buscar.txt y la gráfica p95. 3. Ejecuta tests/ca4.sh y conserva el resultado CA4 = 0 y 0 bloqueos. 4. No cierres CA3 como aprobado hasta que el p95 sea < 200 ms. 5. Actualiza ADR-004 y la bitácora con las mediciones finales.» (más los pasos equivalentes para el PR #20).
+- **Código / acción recibida:** integrar `f5-rendimiento` (#22) en `f6-concurrencia` sin commit, resolviendo el conflicto de `u10-ia.md` (se mantiene el archivo de E048 y las entradas 15 y 16 de F6 pasan a ser la 22 y la 23, al final). Repetir el barrido 1/10/25/50 sesiones, el conflicto con el catálogo (lo mismo que `tests/ca4.sh`) y `tests/ca3.sh`. Sustituir `F6-carga-buscar.txt`, regenerar `F6-usuarios-p95.svg` (en `scripts/grafica_carga.py` solo cambia el subtítulo, que ahora dice «de F5») y añadir a ADR-004 el apartado «Medido en F6 con la búsqueda de F5». Medir además el tiempo de cada tipo de pregunta con una sesión, para localizar el coste. `carga.py` no cambia.
+- **Dónde se usó:** F6 (PR #21), después del PR #22 de F5.
+- **Propósito:** medir CA3 y CA4 con la búsqueda definitiva y decir a F5 dónde está el coste que queda.
+- **Qué hace:** las mismas pruebas de la entrada 23, con la búsqueda de F5. La medición por tipos llama a `BUSCAR_HIBRIDA` como BRISA_APP tres veces por pregunta, se queda con la mejor y agrupa por `tipo` de `tests/preguntas.csv`.
+- **Evidencia de ejecución:** `F6-carga-buscar.txt` (2026-12-10T16:46Z, DBID 177146872): p95 de 88 ms / 799 ms / 1.323 ms / 3.516 ms con 1/10/25/50 sesiones, y unas 60–70 búsquedas/s (antes 8). Con el catálogo: 0 bloqueos, catálogo en 6,9 s y **CA4 = 0** en 1.130 comprobaciones. `tests/ca3.sh`: **2487.2 ms → CA3 sigue sin cumplirse**. Por tipos: normales 4 ms, sinónimos 9 ms y erratas 81 ms (p50).

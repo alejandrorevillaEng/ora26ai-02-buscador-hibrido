@@ -1,23 +1,26 @@
-== EVIDENCIA proyecto=02 alumno=E054 hora=2026-12-09T21:02:45Z origen=F6-carga-buscar
-== EVIDENCIA contenedor=ab26adbcf750 pdb=IAPDB dbid=177146872 arranque=2026-12-08T20:33:58 scn=3315815
-## BUSCAR_HIBRIDA de F4 tal como está en main (antes de las optimizaciones de F5), como BRISA_APP.
+== EVIDENCIA proyecto=02 alumno=E054 hora=2026-12-10T16:46:52Z origen=F6-carga-buscar
+== EVIDENCIA contenedor=ab26adbcf750 pdb=IAPDB dbid=177146872 arranque=2026-12-08T20:33:58 scn=3444959
+## BUSCAR_HIBRIDA de F5 (PR #22: filtros fuera del HNSW y ranking adaptativo), como BRISA_APP.
 
 ## 1. Niveles de carga: 1, 10, 25 y 50 sesiones, 15 s por nivel
-Embedding de la consulta (cliente Python, 1 sesión, 200 preguntas): p50 12.6 ms, p95 18.7 ms. Productos que devuelven las búsquedas: 842
+Embedding de la consulta (cliente Python, 1 sesión, 200 preguntas): p50 13.0 ms, p95 19.3 ms. Productos que devuelven las búsquedas: 854
 Modo buscar; 15 s por nivel; conflicto con el catálogo: no
 sesiones búsquedas   p50 ms   p95 ms   máx ms  búsq/s bloq. fila errores  espera principal
-       1        77    203.1    249.1    269.5     5.1          0       0  log file sync
-      10       114   1375.7   2394.9   2609.3     7.6          0       0  resmgr:cpu quantum
-      25       112   3366.8   8159.8  12162.7     7.5          0       0  resmgr:cpu quantum
-      50       124   6482.3  13840.8  18679.8     8.3          0       0  resmgr:cpu quantum
+       1       641      6.2     88.1    147.5    42.7          0       0  log file sync
+      10      1050     26.4    798.5   1607.7    70.0          0       0  resmgr:cpu quantum
+      25       998    158.3   1323.1   3243.2    66.5          0       0  resmgr:cpu quantum
+      50       852    372.8   3516.3   6522.7    56.8          0       0  resmgr:cpu quantum
 
 ## 2. Conflicto: 50 búsquedas mientras el catálogo actualiza 2.000 productos «calientes» (lotes de 200)
-Embedding de la consulta (cliente Python, 1 sesión, 200 preguntas): p50 12.7 ms, p95 19.1 ms. Productos que devuelven las búsquedas: 842
+Embedding de la consulta (cliente Python, 1 sesión, 200 preguntas): p50 12.7 ms, p95 19.1 ms. Productos que devuelven las búsquedas: 854
 Modo buscar; 30 s por nivel; conflicto con el catálogo: sí
 sesiones búsquedas   p50 ms   p95 ms   máx ms  búsq/s bloq. fila errores  espera principal
-      50       312   7198.0  12634.4  17786.3     7.3          0       0  resmgr:cpu quantum
-  Duración real del nivel: 43 s (se espera a que el catálogo acabe)
-  Catálogo: 10 lotes de 200 en 39.7 s, 1000 productos dejados sin stock ; esperas del catálogo por bloqueo (máx. a la vez): 0
+      50      1832     23.6    695.5   1073.7    61.1          0       0  resmgr:cpu quantum
+  Duración real del nivel: 30 s (se espera a que el catálogo acabe)
+  Catálogo: 10 lotes de 200 en 6.9 s, 1000 productos dejados sin stock ; esperas del catálogo por bloqueo (máx. a la vez): 0
   Undo generado: 0.99 MB; ORA-01555 (snapshot too old) nuevos: 0
-  CA4: 185 búsquedas con talla comprobadas AS OF SCN; productos sin stock devueltos: 0
+  CA4: 1130 búsquedas con talla comprobadas AS OF SCN; productos sin stock devueltos: 0
   Catálogo restaurado a sus valores originales
+
+## 3. tests/ca3.sh (50 sesiones, 30 s): última línea = p95 en ms
+2487.2
