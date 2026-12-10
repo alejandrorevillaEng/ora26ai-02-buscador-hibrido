@@ -8,10 +8,11 @@ DECLARE
   l_secuencias NUMBER;
 BEGIN
   SELECT COUNT(*) INTO l_secuencias
-  FROM user_sequences
-  WHERE sequence_name = 'SEQ_HISTORIAL_BUSQUEDAS';
+  FROM dba_sequences
+  WHERE sequence_owner = 'BRISA_OWNER'
+    AND sequence_name = 'SEQ_HISTORIAL_BUSQUEDAS';
   IF l_secuencias = 0 THEN
-    EXECUTE IMMEDIATE 'CREATE SEQUENCE seq_historial_busquedas START WITH 10001 INCREMENT BY 1 NOCACHE';
+    EXECUTE IMMEDIATE 'CREATE SEQUENCE seq_historial_busquedas START WITH 10001 INCREMENT BY 1 CACHE 100';
   END IF;
 END;
 /
@@ -62,7 +63,7 @@ CREATE OR REPLACE PACKAGE BODY buscador_api AS
         'i'
       );
     END LOOP;
-    l_consulta_exacta := REPLACE(TRIM(l_texto_lexico), ' ', ' AND ');
+    l_consulta_exacta := '{' || REPLACE(REPLACE(REPLACE(TRIM(l_texto_lexico), '{', ' '), '}', ' '), ' ', '} AND {') || '}';
     SELECT COUNT(*)
     INTO l_coincidencias
     FROM productos
