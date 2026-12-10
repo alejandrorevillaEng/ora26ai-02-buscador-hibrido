@@ -220,7 +220,9 @@ Proyecto 02 · E054 · E048
   > vamos a seguir que me comento navarro que necesitaba lo que te mande de mi ya que si no no podia avanzar
 
   > ok no se cuando actuara navarro vams a seguir
-- **Código / acción recibida:** `tests/ca5.sh`, `tests/texto.sh`, las evidencias `docs/evidencias/F8/F8-simulacro.txt` y `F8-texto.txt`, los tiempos reales en `docs/runbook-recuperacion.md` y el apartado «Medido en F8» de ADR-006. La IA ejecutó el simulacro en el contenedor del alumno (incluido el Flashback de la PDB a un punto de restauración que se creó y se borró durante la prueba) y comprobó después que `verificar.sh` seguía en PASS y el catálogo intacto.
+
+  > Hecho
+- **Código / acción recibida:** `tests/ca5.sh`, `tests/texto.sh`, las evidencias `docs/evidencias/F8/F8-simulacro.txt` y `F8-texto.txt`, los tiempos reales en `docs/runbook-recuperacion.md` y el apartado «Medido en F8» de ADR-006. ADR-001 (F3), ADR-005 (F7) y ADR-006 (F8) pasan a «aceptado», como pide el entregable de cada fase. La IA ejecutó el simulacro en el contenedor del alumno (incluido el Flashback de la PDB a un punto de restauración que se creó y se borró durante la prueba) y comprobó después que `verificar.sh` seguía en PASS y el catálogo intacto.
 - **Dónde se usó:** F8, después de fusionarse F4 (#18).
 - **Propósito:** demostrar CA5 con un simulacro real y cronometrado de la pérdida del índice vectorial y decidir qué camino documentar.
 - **Qué hace:** mide el recall@10 de partida con `datos/evaluar.py` (F4) y crea el punto de restauración `RP_CA5`. Provoca el fallo (`DROP INDEX`) y mide la búsqueda sin índice. Camino A: recrea el índice con la sentencia de `sql/30_ia.sql`, que se lee del fichero en lugar de copiarla. Camino B: repite el fallo y hace `FLASHBACK PLUGGABLE DATABASE … TO RESTORE POINT` + `OPEN RESETLOGS`. Cronometra cada camino del fallo al servicio y vuelve a medir el recall. Sigue el contrato de `aceptacion.sh`: el RTO del camino más rápido va en la última línea y termina con código ≠ 0 si el recall no queda igual (±1).

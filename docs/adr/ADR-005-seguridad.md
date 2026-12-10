@@ -1,6 +1,6 @@
 # ADR-005 · Seguridad: controles de acceso, auditoría y retención
 
-Estado: propuesta (2026-12-08) · Autor: E054 · Revisor: E048 · Tema: T7 · Fase: F7
+Estado: aceptado (2026-12-10; propuesto el 2026-12-08) · Autor: E054 · Revisor: E048 · Tema: T7 · Fase: F7
 
 ## Contexto
 

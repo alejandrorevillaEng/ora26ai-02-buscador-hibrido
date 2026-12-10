@@ -1,6 +1,6 @@
 # ADR-006 · Continuidad: ARCHIVELOG, backup y recuperación
 
-Estado: propuesta (2026-12-08) · Autor: E054 · Revisor: E048 · Tema: T9 · Fase: F8
+Estado: aceptado (2026-12-10; propuesto el 2026-12-08) · Autor: E054 · Revisor: E048 · Tema: T9 · Fase: F8
 
 ## Contexto
 
