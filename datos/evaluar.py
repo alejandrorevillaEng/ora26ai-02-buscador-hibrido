@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import array
 import csv
+import collections
 
 from buscar import cargar_modelo, conectar, buscar
 from generar import CATEGORIAS, COLORES, OCASIONES, TALLAS, relevant_ids
@@ -30,14 +31,14 @@ def regla_relevancia(fila: dict[str, str]) -> set[int]:
         atributos = ("chaqueta", None, None)
     elif pregunta_id == 4:
         atributos = ("camiseta", None, None)
-    elif pregunta_id < 45:
-        color = COLORES[(pregunta_id - 5) % len(COLORES)]
+    elif pregunta_id <= 45:
+        color = COLORES[(pregunta_id - 6) % len(COLORES)]
         atributos = ("pantalon", color, None)
-    elif pregunta_id < 85:
-        color = COLORES[(pregunta_id - 45) % len(COLORES)]
+    elif pregunta_id <= 85:
+        color = COLORES[(pregunta_id - 46) % len(COLORES)]
         atributos = ("chaqueta", color, None)
     else:
-        offset = pregunta_id - 85
+        offset = pregunta_id - 86
         atributos = (
             CATEGORIAS[offset % len(CATEGORIAS)],
             COLORES[(offset // len(CATEGORIAS)) % len(COLORES)],
@@ -71,6 +72,7 @@ def main() -> None:
         objetivos = 0
         vacias = 0
         trampa_vacias = 0
+        por_tipo: dict[str, list[int]] = collections.defaultdict(lambda: [0, 0, 0])
         for fila, vector in zip(filas, vectores):
             relevantes = regla_relevancia(fila)
             resultados = buscar(
@@ -83,6 +85,9 @@ def main() -> None:
             if relevantes:
                 aciertos += len(ids & relevantes)
                 objetivos += min(10, len(relevantes))
+                por_tipo[fila["tipo"]][0] += len(ids & relevantes)
+                por_tipo[fila["tipo"]][1] += min(10, len(relevantes))
+            por_tipo[fila["tipo"]][2] += 1
             if not resultados:
                 vacias += 1
                 if not relevantes:
@@ -98,6 +103,9 @@ def main() -> None:
         print(f"sin_resultados={vacias}")
         print(f"sin_resultados_pct={vacias_pct:.2f}")
         print(f"trampas_sin_resultados={trampa_vacias}")
+        for tipo, (hits, objetivo, total_tipo) in sorted(por_tipo.items()):
+            recall_tipo = 100 * hits / objetivo if objetivo else 0
+            print(f"tipo_{tipo}_recall_at_10={recall_tipo:.2f} preguntas={total_tipo}")
     finally:
         conexion.close()
 
