@@ -30,62 +30,65 @@ CREATE OR REPLACE PACKAGE BODY buscador_api AS
           FROM productos p
           WHERE CONTAINS(
                   p.texto_busqueda,
-                  'fuzzy({' || REPLACE(REPLACE(REPLACE(NVL(TRIM(p_texto), ' '), '{', ' '), '}', ' '), ' ', '}) AND fuzzy({') || '})',
+                  'fuzzy({' || REPLACE(REPLACE(REPLACE(NVL(TRIM(p_texto), ' '), '{', ' '), '}', ' '), ' ', '}, 60, 3, WEIGHT) ACCUM fuzzy({') || '}, 60, 3, WEIGHT)',
                   1
                 ) > 0
-            AND (
-              p_talla IS NULL
-              OR EXISTS (
-                SELECT 1
-                FROM tallas_stock s
-                WHERE s.producto_id = p.producto_id
-                  AND s.talla = p_talla
-                  AND s.stock > 0
-              )
-            )
-            AND (
-              p_talla IS NOT NULL
-              OR EXISTS (
-                SELECT 1
-                FROM tallas_stock s
-                WHERE s.producto_id = p.producto_id
-                  AND s.stock > 0
-              )
-            )
           ORDER BY SCORE(1) DESC, p.producto_id
           FETCH FIRST 50 ROWS ONLY
-        )
+        ) lex
+        WHERE (
+                p_talla IS NULL
+                OR EXISTS (
+                  SELECT 1
+                  FROM tallas_stock s
+                  WHERE s.producto_id = lex.producto_id
+                    AND s.talla = p_talla
+                    AND s.stock > 0
+                )
+              )
+          AND (
+                p_talla IS NOT NULL
+                OR EXISTS (
+                  SELECT 1
+                  FROM tallas_stock s
+                  WHERE s.producto_id = lex.producto_id
+                    AND s.stock > 0
+              )
+            )
+      ),
+      vecinos_semanticos AS (
+        SELECT /*+ MATERIALIZE */ v.producto_id,
+               VECTOR_DISTANCE(v.embedding, p_embedding, COSINE) AS distancia
+        FROM productos_vec v
+        WHERE v.embedding IS NOT NULL
+        ORDER BY distancia, v.producto_id
+        FETCH APPROX FIRST 200 ROWS ONLY
       ),
       candidatos_semanticos AS (
         SELECT producto_id,
                ROW_NUMBER() OVER (ORDER BY distancia, producto_id) AS puesto
-        FROM (
-          SELECT v.producto_id,
-                 VECTOR_DISTANCE(v.embedding, p_embedding, COSINE) AS distancia
-          FROM productos_vec v
-          WHERE v.embedding IS NOT NULL
-            AND (
-              p_talla IS NULL
-              OR EXISTS (
-                SELECT 1
-                FROM tallas_stock s
-                WHERE s.producto_id = v.producto_id
-                  AND s.talla = p_talla
-                  AND s.stock > 0
+        FROM vecinos_semanticos v
+        WHERE (
+                p_talla IS NULL
+                OR EXISTS (
+                  SELECT 1
+                  FROM tallas_stock s
+                  WHERE s.producto_id = v.producto_id
+                    AND s.talla = p_talla
+                    AND s.stock > 0
+                )
               )
-            )
-            AND (
-              p_talla IS NOT NULL
-              OR EXISTS (
-                SELECT 1
-                FROM tallas_stock s
-                WHERE s.producto_id = v.producto_id
-                  AND s.stock > 0
+          AND (
+                p_talla IS NOT NULL
+                OR EXISTS (
+                  SELECT 1
+                  FROM tallas_stock s
+                  WHERE s.producto_id = v.producto_id
+                    AND s.stock > 0
+                )
               )
-            )
-          ORDER BY distancia, v.producto_id
-          FETCH APPROX FIRST 50 ROWS ONLY
-        )
+        ORDER BY distancia, producto_id
+        FETCH FIRST 50 ROWS ONLY
       ),
       puntuaciones AS (
         SELECT producto_id,

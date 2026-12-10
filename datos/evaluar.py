@@ -8,11 +8,42 @@ import array
 import csv
 
 from buscar import cargar_modelo, conectar, buscar
+from generar import CATEGORIAS, COLORES, OCASIONES, TALLAS, relevant_ids
+
+TOTAL_PRODUCTOS = 80_000
 
 
 def preguntas(ruta: str) -> list[dict[str, str]]:
     with open(ruta, newline="", encoding="utf-8") as fichero:
         return list(csv.DictReader(fichero))
+
+
+def regla_relevancia(fila: dict[str, str]) -> set[int]:
+    pregunta_id = int(fila["pregunta_id"])
+    if fila["tipo"] == "trampa":
+        return set()
+    if pregunta_id == 1:
+        atributos = ("vestido", "rojo", "fiesta")
+    elif pregunta_id == 2:
+        atributos = ("pantalon", "azul", None)
+    elif pregunta_id == 3:
+        atributos = ("chaqueta", None, None)
+    elif pregunta_id == 4:
+        atributos = ("camiseta", None, None)
+    elif pregunta_id < 45:
+        color = COLORES[(pregunta_id - 5) % len(COLORES)]
+        atributos = ("pantalon", color, None)
+    elif pregunta_id < 85:
+        color = COLORES[(pregunta_id - 45) % len(COLORES)]
+        atributos = ("chaqueta", color, None)
+    else:
+        offset = pregunta_id - 85
+        atributos = (
+            CATEGORIAS[offset % len(CATEGORIAS)],
+            COLORES[(offset // len(CATEGORIAS)) % len(COLORES)],
+            OCASIONES[offset % len(OCASIONES)],
+        )
+    return set(relevant_ids(*atributos, fila["talla"] or None, TOTAL_PRODUCTOS))
 
 
 def main() -> None:
@@ -41,11 +72,7 @@ def main() -> None:
         vacias = 0
         trampa_vacias = 0
         for fila, vector in zip(filas, vectores):
-            esperados = {
-                int(valor)
-                for valor in fila["esperados"].split(",")
-                if valor.strip() and valor.strip() != "0"
-            }
+            relevantes = regla_relevancia(fila)
             resultados = buscar(
                 conexion,
                 fila["consulta"],
@@ -53,11 +80,12 @@ def main() -> None:
                 array.array("f", vector.tolist()),
             )
             ids = {int(resultado["producto_id"]) for resultado in resultados[:10]}
-            aciertos += len(ids & esperados)
-            objetivos += min(10, len(esperados))
+            if relevantes:
+                aciertos += len(ids & relevantes)
+                objetivos += min(10, len(relevantes))
             if not resultados:
                 vacias += 1
-                if not esperados:
+                if not relevantes:
                     trampa_vacias += 1
 
         total = len(filas)

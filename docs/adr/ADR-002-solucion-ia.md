@@ -25,6 +25,7 @@ El catálogo contiene 80.000 productos y el buscador debe resolver coincidencias
 - La columna de origen indicará `lexico`, `semantico` o `ambos` según la pertenencia de cada producto a las listas.
 - Los filtros de talla y `stock > 0` se aplicarán en la misma consulta, después de la fusión en el caso normal. Si un filtro es muy selectivo, se usará sobrecaptura y se evaluará la alternativa de filtrar antes de la rama vectorial.
 - Se devolverán los 10 primeros resultados y se registrará si la búsqueda quedó sin resultados.
+- Para CA1, un producto relevante es el que cumple la regla de `datos/generar.py`: categoría, color y ocasión de la pregunta, y `stock > 0` para la talla solicitada. Los 20 IDs del CSV son una muestra, no el universo relevante. Se medirá `recall@10` como la suma de relevantes recuperados en el top-10 dividida entre la suma de `min(10, total de relevantes)`; las trampas sin relevantes no cuentan en CA1.
 
 ## Por qué no las otras
 
