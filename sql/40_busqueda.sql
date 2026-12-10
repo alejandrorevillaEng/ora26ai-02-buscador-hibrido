@@ -44,9 +44,6 @@ CREATE OR REPLACE PACKAGE BODY buscador_api AS
     l_consulta_exacta VARCHAR2(4000);
     l_consulta_lexica VARCHAR2(4000);
     l_coincidencias NUMBER;
-    l_token VARCHAR2(200);
-    l_pieza VARCHAR2(500);
-    l_token_coincidencias NUMBER;
   BEGIN
     FOR sinonimo IN (
       SELECT termino, equivalencias
@@ -72,23 +69,8 @@ CREATE OR REPLACE PACKAGE BODY buscador_api AS
       -- Las coincidencias exactas evitan que vecinos semanticos irrelevantes desplacen resultados validos.
       l_consulta_lexica := l_consulta_exacta;
     ELSE
-      l_consulta_lexica := NULL;
-      FOR posicion IN 1..REGEXP_COUNT(TRIM(l_texto_lexico), '[^[:space:]]+') LOOP
-        l_token := REGEXP_SUBSTR(TRIM(l_texto_lexico), '[^[:space:]]+', 1, posicion);
-        SELECT COUNT(*)
-        INTO l_token_coincidencias
-        FROM productos
-        WHERE CONTAINS(texto_busqueda, '{' || REPLACE(REPLACE(l_token, '{', ' '), '}', ' ') || '}', 1) > 0;
-        IF l_token_coincidencias > 0 THEN
-          l_pieza := '{' || l_token || '}';
-        ELSE
-          l_pieza := 'fuzzy({' || l_token || '}, 60, 3, WEIGHT)';
-        END IF;
-        l_consulta_lexica := CASE
-          WHEN l_consulta_lexica IS NULL THEN l_pieza
-          ELSE l_consulta_lexica || ' ACCUM ' || l_pieza
-        END;
-      END LOOP;
+      l_consulta_lexica :=
+        'fuzzy({' || REPLACE(REPLACE(REPLACE(NVL(TRIM(l_texto_lexico), ' '), '{', ' '), '}', ' '), ' ', '}, 60, 3, WEIGHT) ACCUM fuzzy({') || '}, 60, 3, WEIGHT)';
     END IF;
 
     OPEN l_resultado FOR
@@ -135,7 +117,7 @@ CREATE OR REPLACE PACKAGE BODY buscador_api AS
         WHERE l_coincidencias = 0
           AND v.embedding IS NOT NULL
         ORDER BY distancia, v.producto_id
-        FETCH APPROX FIRST 200 ROWS ONLY
+        FETCH APPROX FIRST 20 ROWS ONLY
       ),
       candidatos_semanticos AS (
         SELECT producto_id,

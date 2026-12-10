@@ -283,6 +283,18 @@ Proyecto 02 · E054 · E048
 - **Que hace:** los scripts imprimen solo el valor numérico en la última línea; CA6 usa una conexión administrativa para la línea base; el Python es configurable; la secuencia de historial usa `CACHE 100`; los términos exactos de Oracle Text se escapan con llaves.
 - **Evidencia de ejecucion:** `bash -n` y `py_compile` correctos; la errata de control baja de aproximadamente 31 s a 3,2 s. El p95 de 50 sesiones queda pendiente de la repetición de F6.
 
+## Entrada 26 · F5 · reducción de sobrecaptura en erratas
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-10
+- **Prompt (literal):**
+  > Reducir el coste de las erratas sin degradar CA1, manteniendo el contrato de BUSCAR_HIBRIDA y preparando la repetición de CA3.
+- **Codigo / accion recibida:** ajuste de `sql/40_busqueda.sql` para eliminar los conteos por término del camino fuzzy y reducir la sobrecaptura semántica de 200 a 20 vecinos cuando no hay coincidencia exacta.
+- **Donde se uso:** F5, optimización de CA3.
+- **Proposito:** reducir el coste de las erratas, que concentran la mayor parte de la CPU en la carga concurrente.
+- **Que hace:** conserva un único chequeo exacto para separar consultas normales de erratas, construye directamente el fuzzy limitado cuando procede y usa 20 vecinos semánticos antes del filtro final.
+- **Evidencia de ejecucion:** CA1 se mantiene en `99.75%` con 20 vecinos; la medición del p95 con 50 sesiones queda pendiente de F6.
+
 ## Entrada 21 · F8 (segunda parte) · simulacro de CA5 y pérdida del índice de texto
 
 - **Alumno:** E054
