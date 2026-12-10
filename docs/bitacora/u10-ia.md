@@ -271,7 +271,19 @@ Proyecto 02 · E054 · E048
 - **Que hace:** CA6 compara la búsqueda léxica original con la híbrida sobre erratas y sinónimos; el control independiente usa seis consultas nuevas con atributos generados por la regla de F2.
 - **Evidencia de ejecucion:** CA6: léxico `54.63%`, híbrido `99.39%`, mejora `44.76 puntos`; consultas nuevas: `91.67%` de recall@10.
 
-## Entrada 20 · F8 (segunda parte) · simulacro de CA5 y pérdida del índice de texto
+## Entrada 20 · F5 · correcciones de revisión y contrato de aceptación
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-10
+- **Prompt (literal):**
+  > Corregir la revisión del PR de F5: última línea numérica en CA1/CA2/CA6, usuario de diagnóstico, intérprete Python, secuencia concurrente y escape de términos Oracle Text.
+- **Codigo / accion recibida:** ajustes en `tests/ca1.sh`, `tests/ca2.sh`, `tests/ca6.sh` y `sql/40_busqueda.sql`.
+- **Donde se uso:** F5, integración con `aceptacion.sh` y concurrencia de RF4.
+- **Proposito:** cumplir el contrato automatizado de aceptación y evitar fallos de permisos, intérprete o concurrencia.
+- **Que hace:** los scripts imprimen solo el valor numérico en la última línea; CA6 usa una conexión administrativa para la línea base; el Python es configurable; la secuencia de historial usa `CACHE 100`; los términos exactos de Oracle Text se escapan con llaves.
+- **Evidencia de ejecucion:** `bash -n` y `py_compile` correctos; la errata de control baja de aproximadamente 31 s a 3,2 s. El p95 de 50 sesiones queda pendiente de la repetición de F6.
+
+## Entrada 21 · F8 (segunda parte) · simulacro de CA5 y pérdida del índice de texto
 
 - **Alumno:** E054
 - **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-10
@@ -287,7 +299,7 @@ Proyecto 02 · E054 · E048
 - **Qué hace:** mide el recall@10 de partida con `datos/evaluar.py` (F4) y crea el punto de restauración `RP_CA5`. Provoca el fallo (`DROP INDEX`) y mide la búsqueda sin índice. Camino A: recrea el índice con la sentencia de `sql/30_ia.sql`, que se lee del fichero en lugar de copiarla. Camino B: repite el fallo y hace `FLASHBACK PLUGGABLE DATABASE … TO RESTORE POINT` + `OPEN RESETLOGS`. Cronometra cada camino del fallo al servicio y vuelve a medir el recall. Sigue el contrato de `aceptacion.sh`: el RTO del camino más rápido va en la última línea y termina con código ≠ 0 si el recall no queda igual (±1).
 - **Evidencia de ejecución:** `F8-simulacro.txt`: RTO A 0,71 min y B 0,14 min, recall 28,79 → 28,79 en los dos, y la búsqueda responde sin índice (696 ms). `F8-texto.txt`: sin el índice de texto, cada búsqueda falla con ORA-30600, y recrearlo con la sentencia de `sql/30_ia.sql` lleva el RTO a 0,06 min. Después, `verificar.sh` sigue en PASS.
 
-## Entrada 21 · F8 · CA5 repetido con el evaluador de F5
+## Entrada 22 · F8 · CA5 repetido con el evaluador de F5
 
 - **Alumno:** E054
 - **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-10
@@ -295,8 +307,8 @@ Proyecto 02 · E054 · E048
   > esta ultimas conversaciones de informaacion no las tengas en cuenta y haz esto que me ha mandado navarro
 
   Pegado a continuación, el mensaje de E048: «PR #20 · F8: 1. Integra la rama f5-rendimiento del PR #22 en f8-simulacro. 2. Ejecuta tests/ca5.sh usando el datos/evaluar.py nuevo, basado en la regla de generar.py. 3. Sustituye docs/evidencias/F8/F8-simulacro.txt; no conserves el recall antiguo 28,79 como resultado final. 4. Actualiza ADR-006 y la bitácora si cambia algún número. 5. Comprueba que CA5 sigue dando RTO <= 60 min y recall igual después de recuperar.» (más los pasos equivalentes para el PR #21).
-- **Código / acción recibida:** integrar `f5-rendimiento` (#22) en `f8-simulacro` sin commit, resolviendo el conflicto de `u10-ia.md` (se mantiene el archivo de E048 y la entrada 17 de F8 pasa a ser la 20, al final). Desplegar `sql/40_busqueda.sql` de F5 en el contenedor, repetir `tests/ca5.sh` y sustituir `F8-simulacro.txt`. Actualizar las cifras de ADR-006 y del runbook. `tests/ca5.sh` no cambia.
+- **Código / acción recibida:** integrar `f5-rendimiento` (#22) en `f8-simulacro` sin commit, resolviendo el conflicto de `u10-ia.md` (se mantiene el archivo de E048 y la entrada 17 de F8 pasa a ser la 21, al final, detrás de las 15–20 de F5). Desplegar `sql/40_busqueda.sql` de F5 en el contenedor, repetir `tests/ca5.sh` y sustituir `F8-simulacro.txt`. Actualizar las cifras de ADR-006 y del runbook. `tests/ca5.sh` no cambia.
 - **Dónde se usó:** F8 (PR #20), después del PR #22 de F5.
 - **Propósito:** que la evidencia de CA5 use la métrica de relevancia definitiva (la regla de `datos/generar.py`) en lugar del evaluador antiguo de F4.
-- **Qué hace:** lo mismo que la entrada 20, pero con la búsqueda adaptativa de F5 y el evaluador nuevo. El recall de partida es ahora 99,75. Con el ranking adaptativo, la rama semántica solo se usa cuando no hay coincidencia exacta, así que perder el índice HNSW afecta a pocas consultas (lo explica ADR-006).
+- **Qué hace:** lo mismo que la entrada 21, pero con la búsqueda adaptativa de F5 y el evaluador nuevo. El recall de partida es ahora 99,75. Con el ranking adaptativo, la rama semántica solo se usa cuando no hay coincidencia exacta, así que perder el índice HNSW afecta a pocas consultas (lo explica ADR-006).
 - **Evidencia de ejecución:** `F8-simulacro.txt` (2026-12-10T16:42Z, DBID 177146872): RTO A 0,71 min (RPO 0) y B 0,10 min, recall@10 99,75 → 99,75 en los dos caminos. Sin índice, la búsqueda responde en 182 ms. Última línea `0.10`, código 0.
