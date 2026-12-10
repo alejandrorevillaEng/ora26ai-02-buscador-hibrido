@@ -312,3 +312,15 @@ Proyecto 02 · E054 · E048
 - **Propósito:** que la evidencia de CA5 use la métrica de relevancia definitiva (la regla de `datos/generar.py`) en lugar del evaluador antiguo de F4.
 - **Qué hace:** lo mismo que la entrada 21, pero con la búsqueda adaptativa de F5 y el evaluador nuevo. El recall de partida es ahora 99,75. Con el ranking adaptativo, la rama semántica solo se usa cuando no hay coincidencia exacta, así que perder el índice HNSW afecta a pocas consultas (lo explica ADR-006).
 - **Evidencia de ejecución:** `F8-simulacro.txt` (2026-12-10T16:42Z, DBID 177146872): RTO A 0,71 min (RPO 0) y B 0,10 min, recall@10 99,75 → 99,75 en los dos caminos. Sin índice, la búsqueda responde en 182 ms. Última línea `0.10`, código 0.
+
+## Entrada 28 · F9 · parametrización y comprobaciones posteriores a la restauración
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-10
+- **Prompt (literal):**
+  > Corregir PR #24 para que el runbook no actúe sobre la base buena, el dump no use la FRA y la restauración compruebe permisos, Redaction y auditoría.
+- **Codigo / accion recibida:** parametrización de `scripts/config.sh` y `scripts/exportar.sh`, y actualización de `docs/runbook-f9.md`.
+- **Donde se uso:** F9, exportación y restauración en limpio.
+- **Proposito:** permitir ejecutar F9 sobre `oraia-02-prueba` sin tocar `oraia-02` y validar que `TABLE_EXISTS_ACTION=REPLACE` no elimina controles de seguridad.
+- **Que hace:** `CONT`, `VOLUMEN`, `PUERTO`, `PDB`, `SERVICIO` e `IMAGEN` admiten valores por entorno; el dump se guarda por defecto en `/opt/oracle/oradata/f9`, fuera de la FRA; el runbook exige ejecutar `verificar.sh` y `tests/acceso.sh` después de importar, antes de los CA.
+- **Evidencia de ejecucion:** comprobación sintáctica de los scripts; la restauración y la evidencia E09 quedan pendientes de ejecutarse en `oraia-02-prueba`.

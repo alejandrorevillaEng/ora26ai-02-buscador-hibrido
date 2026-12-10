@@ -9,7 +9,7 @@ SALIDA=${1:-release/f9}
 DUMPFILE=${DUMPFILE:-brisa_owner_f9.dmp}
 LOGFILE=${DUMPFILE%.dmp}.log
 CONT_EXPORT=${CONT_EXPORT:-$CONT}
-RUTA_CONTENEDOR=${RUTA_CONTENEDOR:-/opt/oracle/oradata/fra/F9}
+RUTA_CONTENEDOR=${RUTA_CONTENEDOR:-/opt/oracle/oradata/f9}
 
 mkdir -p "$SALIDA"
 docker exec "$CONT_EXPORT" mkdir -p "$RUTA_CONTENEDOR"

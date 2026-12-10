@@ -18,9 +18,10 @@ El directorio `release/f9` contiene el dump, el log y sus hashes. El dump no se 
 3. Copiar el dump a la ruta de Data Pump del contenedor destino.
 4. Crear el directorio Oracle `BRISA_EXPORT` y conceder `READ, WRITE` a `SYSTEM`.
 5. Ejecutar `impdp` con `schemas=BRISA_OWNER`, `DIRECTORY=BRISA_EXPORT`, `DUMPFILE=brisa_owner_f9.dmp`, `TABLE_EXISTS_ACTION=REPLACE` y `EXCLUDE=STATISTICS`.
-6. Ejecutar `datos/embeddings.py` solo si el dump se generó sin `PRODUCTOS_VEC.EMBEDDING`; el dump de F9 debe conservar los vectores.
-7. Ejecutar `scripts/verificar.sh`, `tests/ca1.sh`, `tests/ca2.sh`, `tests/ca3.sh`, `tests/ca4.sh`, `tests/ca5.sh` y `tests/ca6.sh`.
-8. Guardar la salida con `scripts/evidencia.sh F9-restauracion ...` y comparar recuentos con E02 y E04.
+6. Ejecutar `scripts/desplegar.sh` de nuevo si es necesario para recompilar el paquete, recrear índices y reaplicar los permisos de F7.
+7. Comprobar `scripts/verificar.sh` y ejecutar `tests/acceso.sh` para verificar permisos, Redaction y auditoría después de `TABLE_EXISTS_ACTION=REPLACE`.
+8. Ejecutar `tests/ca1.sh`, `tests/ca2.sh`, `tests/ca3.sh`, `tests/ca4.sh`, `tests/ca5.sh` y `tests/ca6.sh`.
+9. Guardar la salida con `scripts/evidencia.sh F9-restauracion ...` y comparar recuentos con E02 y E04.
 
 ## Release
 
