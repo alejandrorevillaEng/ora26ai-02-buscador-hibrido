@@ -1,0 +1,32 @@
+== EVIDENCIA proyecto=02 alumno=E054 hora=2026-12-10T10:53:16Z origen=F8-simulacro
+== EVIDENCIA contenedor=ab26adbcf750 pdb=IAPDB dbid=177146872 arranque=2026-12-08T20:33:58 scn=3399889
+== 0. Situación de partida
+recall@10 de partida: 28.79 · búsqueda con índice: 818 ms
+punto de restauración RP_CA5 creado (para el camino B)
+
+== 1. Fallo: se pierde el índice vectorial (DROP INDEX por error)
+11:54:40 índice IX_PRODUCTOS_HNSW borrado
+Con el índice perdido, la búsqueda sigue respondiendo (FETCH APPROX pasa a búsqueda exacta): 696 ms
+
+== 2. Camino A: reconstruir el índice desde PRODUCTOS_VEC
+índice reconstruido en 0.67 min · VALID: 1 · búsqueda: 846 ms
+RTO camino A: 0.71 min (del fallo al servicio) · recall@10: 28.79 (antes 28.79)
+
+== 3. Camino B: Flashback de la PDB al punto anterior al fallo
+11:56:50 se repite el fallo (DROP INDEX)
+PDB cerrada
+Flashback complete.
+Flashback hecho
+PDB abierta (RESETLOGS)
+índice tras el flashback · VALID: 1 · búsqueda: 2832 ms
+RTO camino B: 0.14 min · recall@10: 28.79 (antes 28.79)
+
+== Resumen
+                                     Camino A   Camino B
+RTO (min)                                0.71       0.14
+recall@10 (antes: 28.79)                28.79      28.79
+datos perdidos (RPO)                        0   desde RP
+Camino A: recall igual (±1)
+Camino B: recall igual (±1)
+Camino más rápido: B (flashback)
+0.14

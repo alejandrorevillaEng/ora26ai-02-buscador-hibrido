@@ -48,3 +48,12 @@ Limitaciones de Oracle Free: no hay `RECOVER TABLE` ni paralelismo mayor que 1, 
 - Simulacro cronometrado con `date` antes y después: fallo provocado, recuperación, **RTO medido** y **RPO real** (filas perdidas).
 - El recall@10 antes y después.
 - Evidencia E08. `aceptacion.sh` → **CA5** (RTO ≤ 1 h y recall igual ±1 %).
+
+## Medido en F8 (simulacro, 2026-12-10)
+
+`tests/ca5.sh` (evidencia `docs/evidencias/F8/F8-simulacro.txt`) borra el índice HNSW y cronometra los dos caminos:
+
+- **Camino A (reconstruir): RTO 0,71 min, RPO 0** y recall igual (28,79 → 28,79). Es el camino que se documenta para este fallo.
+- **Camino B (Flashback PDB): RTO 0,14 min**, pero pierde todo lo posterior al punto de restauración, y la primera búsqueda tarda 2,8 s mientras se recarga el grafo. Se reserva para daños mayores que el índice.
+- **Hallazgo:** sin el índice, el buscador **no** se queda sin resultados, como suponía el contexto de este ADR. `FETCH APPROX` pasa a búsqueda exacta (696 ms). El impacto real de perder el índice es el coste de CPU con carga (F6), no la disponibilidad.
+- **CA5 se cumple:** RTO ≤ 60 min y recall igual (±1) en los dos caminos.

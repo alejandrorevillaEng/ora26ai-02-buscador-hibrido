@@ -2,7 +2,7 @@
 
 Procedimiento del ADR-006. Objetivos del caso: **RPO 24 h** (como mucho un día de datos perdido) y **RTO 1 h** (servicio de vuelta en menos de una hora, **incluidos el índice vectorial y el de Oracle Text**).
 
-> **Estado:** borrador de F8 (primera parte). Los tiempos de los escenarios 1 y 2 se medirán en el simulacro, cuando existan los datos (F2) y los índices (F4).
+> **Estado:** escenario 1 medido en el simulacro de F8 (2026-12-10, `tests/ca5.sh`, evidencia `docs/evidencias/F8/F8-simulacro.txt`), con los 80.000 productos y sus vectores. El escenario 2 sigue pendiente de medir.
 
 ## Qué protege a la base
 
@@ -27,32 +27,38 @@ En producción, `backup.sh` lo lanzaría `cron` todos los días a las 02:00.
 
 ## Escenario 1 · Pérdida del índice vectorial (el que se simula, CA5)
 
-Síntoma: la búsqueda semántica falla o el recall cae de golpe. Por ejemplo, `ORA-51962` tras reiniciar sin Vector Pool, o un `DROP INDEX` por error.
+Síntoma: el índice `IX_PRODUCTOS_HNSW` desaparece o queda inválido. Por ejemplo, `ORA-51962` tras reiniciar sin Vector Pool, o un `DROP INDEX` por error. **Medido en el simulacro: la búsqueda no se cae.** `FETCH APPROX` pasa a búsqueda exacta y sigue devolviendo resultados (696 ms frente a 818 ms con el índice, porque la búsqueda exacta con 80.000 vectores es barata). El riesgo real es el coste de CPU cuando hay carga, no que el buscador deje de responder.
 
 **Camino A · Reconstruir el índice** (no se pierde ningún dato: los vectores siguen en la tabla):
 ```sql
 -- como SYSDBA
 ALTER SESSION SET CONTAINER = IAPDB;
 ALTER SESSION SET CURRENT_SCHEMA = BRISA_OWNER;
--- la sentencia exacta, en sql/ de F4 (ADR-002)
-CREATE VECTOR INDEX … ORGANIZATION INMEMORY NEIGHBOR GRAPH DISTANCE COSINE WITH TARGET ACCURACY 95;
+-- la misma sentencia de sql/30_ia.sql (F4)
+CREATE VECTOR INDEX ix_productos_hnsw ON productos_vec(embedding)
+  ORGANIZATION INMEMORY NEIGHBOR GRAPH DISTANCE COSINE WITH TARGET ACCURACY 95;
 ```
 
 **Camino B · Volver atrás la PDB** (si el daño es mayor que el índice):
 ```sql
 -- como SYSDBA, en CDB$ROOT
 ALTER PLUGGABLE DATABASE IAPDB CLOSE IMMEDIATE;
-FLASHBACK PLUGGABLE DATABASE IAPDB TO TIMESTAMP (SYSTIMESTAMP - INTERVAL '15' MINUTE);
+FLASHBACK PLUGGABLE DATABASE IAPDB TO TIMESTAMP (SYSTIMESTAMP - INTERVAL '15' MINUTE);  -- o TO RESTORE POINT …
 ALTER PLUGGABLE DATABASE IAPDB OPEN RESETLOGS;
 ```
 
 Después de cualquiera de los dos: comprobar que el índice HNSW está en el Vector Pool (`salud.sh`, apartado 8) y **medir el recall@10 de F4: tiene que salir igual ±1 %**.
 
-| Medida (simulacro de F8) | Camino A | Camino B |
+| Medida (simulacro de F8, 2026-12-10) | Camino A · reconstruir | Camino B · Flashback PDB |
 |---|---|---|
-| Tiempo hasta servicio | _pendiente_ | _pendiente_ |
-| Datos perdidos (RPO real) | 0 | lo posterior al punto elegido |
-| Recall@10 antes / después | _pendiente_ | _pendiente_ |
+| Tiempo hasta servicio (RTO) | **0,71 min** (el índice se crea en 0,67 min) | **0,14 min** |
+| Primera búsqueda después | 846 ms | 2.832 ms (el grafo HNSW se vuelve a cargar en el Vector Pool) |
+| Datos perdidos (RPO real) | **0** | **todo lo posterior al punto elegido** |
+| Recall@10 antes / después | 28,79 / 28,79 | 28,79 / 28,79 |
+
+**Qué camino usar:** el **A**, siempre que el daño sea solo el índice. Tarda menos de un minuto y no pierde nada. El B es más rápido, pero en un incidente real no hay un punto de restauración justo antes del fallo, así que se vuelve a un `TIMESTAMP` y **se pierden los cambios de catálogo** desde ese momento (precios, stock). Solo compensa si el daño va más allá del índice (por ejemplo, un borrado de datos). Las dos opciones quedan muy por debajo del RTO de 1 h.
+
+> El recall@10 se mide con `datos/evaluar.py` de F4 (contra los `esperados` del CSV). En F5 se cambia a la relevancia por atributos (ADR-002), así que el valor absoluto cambiará. Para CA5 solo importa que sea **igual antes y después** (±1 punto), y lo es en los dos caminos.
 
 ## Escenario 2 · Pérdida del índice de Oracle Text
 
