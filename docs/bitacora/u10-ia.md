@@ -312,3 +312,19 @@ Proyecto 02 · E054 · E048
 - **Propósito:** que la evidencia de CA5 use la métrica de relevancia definitiva (la regla de `datos/generar.py`) en lugar del evaluador antiguo de F4.
 - **Qué hace:** lo mismo que la entrada 21, pero con la búsqueda adaptativa de F5 y el evaluador nuevo. El recall de partida es ahora 99,75. Con el ranking adaptativo, la rama semántica solo se usa cuando no hay coincidencia exacta, así que perder el índice HNSW afecta a pocas consultas (lo explica ADR-006).
 - **Evidencia de ejecución:** `F8-simulacro.txt` (2026-12-10T16:42Z, DBID 177146872): RTO A 0,71 min (RPO 0) y B 0,10 min, recall@10 99,75 → 99,75 en los dos caminos. Sin índice, la búsqueda responde en 182 ms. Última línea `0.10`, código 0.
+
+## Entrada 27 · F8 · tope de la FRA a 20 GB
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-10
+- **Prompt (literal):**
+  > porque no arranca oracle
+
+  > le he pasado a navarro pero que te refieres con eso e que cambia le mando esto a navarro y esto en que influiria el subirlo
+
+  > si
+- **Código / acción recibida:** en `sql/80_continuidad.sql`, `db_recovery_file_dest_size` pasa de 10G a 20G. En `docs/runbook-recuperacion.md`, el escenario 6 (la FRA se llena y la base no arranca). La IA leyó el alert log, subió el tope con la base montada y la abrió.
+- **Dónde se usó:** F8, `sql/80_continuidad.sql` (lo ejecuta `desplegar.sh`).
+- **Propósito:** que la base vuelva a arrancar y que repetir el despliegue no baje otra vez el tope.
+- **Qué hace:** la FRA guarda los backups, los archivelogs y los logs de Flashback. Al llegar al tope, Oracle no puede archivar el redo y no abre. Con más tope hay sitio para archivar. Es un máximo: no reserva el disco.
+- **Evidencia de ejecución:** `docs/evidencias/F8/F8-fra.txt`: el tope a 20 GB, lo que ocupa la FRA, la PDB abierta y `verificar.sh` en PASS.
