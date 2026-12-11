@@ -324,3 +324,15 @@ Proyecto 02 · E054 · E048
 - **Propósito:** que la evidencia de CA5 use la métrica de relevancia definitiva (la regla de `datos/generar.py`) en lugar del evaluador antiguo de F4.
 - **Qué hace:** lo mismo que la entrada 21, pero con la búsqueda adaptativa de F5 y el evaluador nuevo. El recall de partida es ahora 99,75. Con el ranking adaptativo, la rama semántica solo se usa cuando no hay coincidencia exacta, así que perder el índice HNSW afecta a pocas consultas (lo explica ADR-006).
 - **Evidencia de ejecución:** `F8-simulacro.txt` (2026-12-10T16:42Z, DBID 177146872): RTO A 0,71 min (RPO 0) y B 0,10 min, recall@10 99,75 → 99,75 en los dos caminos. Sin índice, la búsqueda responde en 182 ms. Última línea `0.10`, código 0.
+
+## Entrada 29 · F5 · fuzzy selectivo y uso del índice vectorial
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-11
+- **Prompt (literal):**
+  > Integrar la solución de Alejandro para que fuzzy solo se use en palabras que no están en el catálogo, eliminar el filtro que ralentiza el índice vectorial y validar CA1.
+- **Codigo / accion recibida:** actualización de `sql/40_busqueda.sql`, `datos/generar.py`, `datos/embeddings.py` y `scripts/config.sh`.
+- **Donde se uso:** F5, optimización de CA3 y preparación de F9.
+- **Proposito:** evitar fuzzy innecesario, permitir que Oracle Text use el vocabulario existente y asegurar que las pruebas Python respeten el puerto del contenedor seleccionado.
+- **Que hace:** consulta `DR$IX_PRODUCTOS_TEXT$I` para construir términos exactos; aplica fuzzy solo a palabras desconocidas; devuelve pronto los resultados léxicos completos; ejecuta la rama semántica sin `WHERE v.embedding IS NOT NULL`; y obtiene el puerto desde `PUERTO` en los scripts Python.
+- **Evidencia de ejecucion:** compilación SQL correcta, búsqueda de control correcta y CA1 local `99,75%`; CA3 concurrente queda pendiente de la medición de F6.
