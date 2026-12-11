@@ -12,6 +12,7 @@ IMAGEN=${IMAGEN:-container-registry.oracle.com/database/free@sha256:f988b0c04c4c
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 [ -f config/.env ] || { echo "Falta config/.env: cp config/.env.example config/.env y rellénalo" >&2; exit 2; }
 set -a; source config/.env; set +a
+export CONT VOLUMEN PUERTO PDB SERVICIO IMAGEN
 [[ "${ALUMNO:-}" =~ ^E[0-9]{3}$ ]] || { echo "Pon ALUMNO=E054 o E048 en config/.env" >&2; exit 2; }
 
 # SQL*Plus como SYSDBA dentro del contenedor, sin contraseña (autenticación del SO)

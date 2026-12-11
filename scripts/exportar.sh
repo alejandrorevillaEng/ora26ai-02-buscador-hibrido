@@ -20,7 +20,7 @@ GRANT READ, WRITE ON DIRECTORY BRISA_EXPORT TO SYSTEM;
 EXIT
 SQL
 
-docker exec "$CONT_EXPORT" expdp "system/$ORACLE_PWD@//localhost:1521/$SERVICIO" \
+printf '%s\n' "$ORACLE_PWD" | docker exec -i "$CONT_EXPORT" expdp "system@//localhost:1521/$SERVICIO" \
   schemas=BRISA_OWNER \
   directory=BRISA_EXPORT \
   dumpfile="$DUMPFILE" \

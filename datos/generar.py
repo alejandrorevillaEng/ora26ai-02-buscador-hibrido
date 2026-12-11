@@ -133,7 +133,12 @@ def catalog_hash(count: int) -> str:
 
 def connect() -> oracledb.Connection:
     password = os.environ["ORACLE_PWD"]
-    connection = oracledb.connect(user="sys", password=password, dsn="localhost:1502/iapdb", mode=oracledb.SYSDBA)
+    connection = oracledb.connect(
+        user="sys",
+        password=password,
+        dsn=f"localhost:{os.getenv('PUERTO', '1502')}/iapdb",
+        mode=oracledb.SYSDBA,
+    )
     connection.call_timeout = 120_000
     connection.cursor().execute("ALTER SESSION SET CURRENT_SCHEMA = BRISA_OWNER")
     return connection
