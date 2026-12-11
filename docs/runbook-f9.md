@@ -29,6 +29,18 @@ El directorio `release/f9` contiene el dump, el log y sus hashes. El dump no se 
 8. Desde la raíz del repositorio, comprobar los hashes con `cd release/f9 && sha256sum -c SHA256SUMS && cd ../..`.
 9. Guardar la salida con `scripts/evidencia.sh F9-restauracion ...` y comparar recuentos con E02 y E04.
 
+## Medicion de restauracion
+
+En `oraia-02-prueba` (puerto `1503`), con el dump de `153706496` bytes y sin completar fases manualmente:
+
+- El job Data Pump termino correctamente en `6 min 43 s`.
+- La reconstruccion de `IX_PRODUCTOS_HNSW` tardo `111 s`.
+- La reconstruccion del indice Oracle Text tardo `82 s`.
+- El tiempo total del script, incluida la copia y la preparacion, fue `596,32 s`.
+- Se importaron `80.000` productos, `80.000` vectores, `400.000` filas de stock y `10.000` historiales.
+
+Esta medicion no constituye aun E09: falta ejecutar la aceptacion completa en el contenedor limpio y conservar su salida.
+
 ## Release
 
 La release debe incluir el tag `v1.0`, el código del repositorio, `SHA256SUMS`, el dump Data Pump y la evidencia E09. No debe incluir `config/.env`, `login.sql`, contraseñas ni cachés de Python.

@@ -348,3 +348,15 @@ Proyecto 02 · E054 · E048
 - **Proposito:** permitir que Data Pump autentique con `SYSTEM` sin exponer la contraseña en `argv`, en el repositorio ni en los logs.
 - **Que hace:** genera el parfile por stdin, lo guarda con permisos restrictivos en `/tmp`, ejecuta `expdp parfile=...` y lo elimina mediante `trap` al terminar.
 - **Evidencia de ejecucion:** exportación real correcta; dump de `153706496` bytes, `80.000` productos, `80.000` vectores, `400.000` filas de stock y `10.000` historiales; log finalizado correctamente; `SHA256SUMS` verificado; parfile temporal eliminado y sin proceso `expdp` activo.
+
+## Entrada 32 · F9 · restauración limpia y medición de Data Pump/HNSW
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-11
+- **Prompt (literal):**
+  > Recrear exclusivamente `oraia-02-prueba` y medir por separado importación, reconstrucción HNSW y tiempo total, sin completar fases manualmente.
+- **Codigo / accion recibida:** ajuste de `scripts/restaurar.sh` para excluir objetos de infraestructura ya creados por `desplegar.sh` y restauración limpia en el contenedor de prueba.
+- **Donde se uso:** F9, restauración Data Pump en `oraia-02-prueba`.
+- **Proposito:** obtener una restauración reproducible sin errores de objetos preexistentes y separar el coste de datos, HNSW y Oracle Text.
+- **Que hace:** conserva tablas, datos, vectores, índices, constraints y relaciones; excluye usuario, secuencia, paquete, procedimiento, vista y estadísticas que ya gestiona el despliegue; usa parfile temporal y permisos correctos para Oracle.
+- **Evidencia de ejecucion:** Data Pump finalizado correctamente en `6 min 43 s`; HNSW `111 s`; Oracle Text `82 s`; tiempo total del script `596,32 s`; `80.000` productos, `80.000` vectores, `400.000` stocks y `10.000` historiales. E09 y aceptación completa quedan pendientes.
