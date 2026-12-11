@@ -324,3 +324,15 @@ Proyecto 02 · E054 · E048
 - **Proposito:** permitir ejecutar F9 sobre `oraia-02-prueba` sin tocar `oraia-02` y validar que `TABLE_EXISTS_ACTION=REPLACE` no elimina controles de seguridad.
 - **Que hace:** `CONT`, `VOLUMEN`, `PUERTO`, `PDB`, `SERVICIO` e `IMAGEN` admiten valores por entorno; el dump se guarda por defecto en `/opt/oracle/oradata/f9`, fuera de la FRA; el runbook exige ejecutar `verificar.sh` y `tests/acceso.sh` después de importar, antes de los CA.
 - **Evidencia de ejecucion:** comprobación sintáctica de los scripts; la restauración y la evidencia E09 quedan pendientes de ejecutarse en `oraia-02-prueba`.
+
+## Entrada 30 · F9 · bloqueo preventivo del contenedor de producción
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-11
+- **Prompt (literal):**
+  > Revisar que F9 no pueda restaurar accidentalmente sobre la base buena mientras esperamos la validación del equipo.
+- **Codigo / accion recibida:** endurecimiento de `scripts/restaurar.sh` y ajuste de `docs/runbook-f9.md`.
+- **Donde se uso:** F9, restauración Data Pump y aceptación final.
+- **Proposito:** impedir una restauración destructiva por una variable de entorno mal configurada y exigir la aceptación completa antes de cerrar F9.
+- **Que hace:** bloquea `CONT=oraia-02` salvo confirmación explícita; el runbook usa `scripts/aceptacion.sh` y exige `6 PASS`, indicando que CA3 y CA4 dependen de F6.
+- **Evidencia de ejecucion:** `bash -n`, `py_compile` y `git diff --check` correctos; la protección se probó sin ejecutar Docker y bloqueó `oraia-02`.

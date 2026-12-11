@@ -24,7 +24,8 @@ El directorio `release/f9` contiene el dump, el log y sus hashes. El dump no se 
 4. Ejecutar `scripts/restaurar.sh release/f9/brisa_owner_f9.dmp`.
 5. Ejecutar `scripts/desplegar.sh` de nuevo si es necesario para recompilar el paquete, recrear índices y reaplicar los permisos de F7.
 6. Comprobar `scripts/verificar.sh` y ejecutar `tests/acceso.sh` para verificar permisos, Redaction y auditoría después de `TABLE_EXISTS_ACTION=REPLACE`.
-7. Ejecutar `tests/ca1.sh`, `tests/ca2.sh`, `tests/ca3.sh`, `tests/ca4.sh`, `tests/ca5.sh` y `tests/ca6.sh`.
+7. Ejecutar `scripts/aceptacion.sh`; debe terminar con `6 PASS`, sin `FAIL` ni `PEND`.
+   Los scripts `tests/ca3.sh` y `tests/ca4.sh` llegan con F6 (PR #21), que debe estar fusionado antes de cerrar F9.
 8. Desde la raíz del repositorio, comprobar los hashes con `cd release/f9 && sha256sum -c SHA256SUMS && cd ../..`.
 9. Guardar la salida con `scripts/evidencia.sh F9-restauracion ...` y comparar recuentos con E02 y E04.
 

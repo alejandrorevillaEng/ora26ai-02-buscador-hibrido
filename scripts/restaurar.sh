@@ -6,6 +6,10 @@ source "$(dirname "$0")/config.sh"
 
 DUMP_LOCAL=${1:?Uso: scripts/restaurar.sh release/f9/brisa_owner_f9.dmp}
 [[ -f "$DUMP_LOCAL" ]] || { echo "No existe el dump: $DUMP_LOCAL" >&2; exit 2; }
+if [[ "$CONT" == "oraia-02" && "${CONFIRMAR_RESTAURACION:-}" != "SI" ]]; then
+  echo "Restauracion bloqueada sobre oraia-02; usa oraia-02-prueba o CONFIRMAR_RESTAURACION=SI" >&2
+  exit 2
+fi
 DUMPFILE=$(basename "$DUMP_LOCAL")
 RUTA_CONTENEDOR=${RUTA_CONTENEDOR:-/opt/oracle/oradata/f9}
 LOGFILE=${DUMPFILE%.dmp}_import.log
