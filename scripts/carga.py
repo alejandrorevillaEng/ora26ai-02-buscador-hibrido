@@ -17,6 +17,9 @@ Modos de búsqueda:
                medir con datos/buscar.py (el cliente de F4); su coste se mide aparte, en una sola sesión,
                porque en producción lo paga el servidor de aplicación, no la base de datos.
 
+Con --conexiones N, los clientes comparten un pool de N conexiones, como haría el servidor de la web. La
+latencia incluye la espera hasta tener una conexión libre, que es lo que nota el cliente.
+
 Uso (desde la raíz del repositorio, mejor con scripts/carga.sh):
   python scripts/carga.py --modo provisional --sesiones 1,10,25,50 --segundos 15
   python scripts/carga.py --modo buscar --sesiones 50 --segundos 30 --conflicto
@@ -87,20 +90,25 @@ class Buscador(threading.Thread):
     def run(self):
         try:
             if self.args.modo == "buscar":
-                con = conectar("brisa_app", os.environ["BRISA_APP_PWD"])
+                con = None if self.args.pool else conectar("brisa_app", os.environ["BRISA_APP_PWD"])
             else:
                 con = conectar("catalogo1", os.environ["PRUEBAS_PWD"])
-            cur = con.cursor()
+            cur = con.cursor() if con else None
             while not self.fin.is_set():
                 q = self.rng.choice(self.preguntas)
                 talla = q["talla"] or None
                 scn = self.verificador.scn() if (self.args.conflicto and talla) else None
                 t0 = time.perf_counter()
-                ids = self.buscar(con, cur, q, talla)
+                if con is None:   # pool: el reloj ya corre, así que esperar una conexión libre cuenta
+                    with self.args.pool.acquire() as c, c.cursor() as k:
+                        ids = self.buscar(c, k, q, talla)
+                else:
+                    ids = self.buscar(con, cur, q, talla)
                 self.latencias.append((time.perf_counter() - t0) * 1000)
                 if scn and ids:
                     self.verificador.comprobar(ids, talla, scn)
-            con.close()
+            if con:
+                con.close()
         except Exception as e:  # noqa: BLE001 — se informa en el resumen
             self.errores.append(str(e).splitlines()[0])
 
@@ -308,7 +316,16 @@ def main():
     ap.add_argument("--conflicto", action="store_true", help="actualizar el catálogo a la vez (ADR-004)")
     ap.add_argument("--preguntas", default="tests/preguntas.csv")
     ap.add_argument("--salida", choices=("p95", "ca4"), default="p95", help="qué va en la última línea")
+    ap.add_argument("--conexiones", type=int, default=0,
+                    help="clientes que comparten un pool de N conexiones; 0 = una conexión por cliente")
     args = ap.parse_args()
+    if args.conexiones and args.modo != "buscar":
+        ap.error("--conexiones solo vale con --modo buscar")
+    args.pool = None
+    if args.conexiones:
+        args.pool = oracledb.create_pool(user="brisa_app", password=os.environ["BRISA_APP_PWD"], dsn=DSN,
+                                         min=args.conexiones, max=args.conexiones, increment=0,
+                                         getmode=oracledb.POOL_GETMODE_WAIT)
     preguntas = leer_preguntas(Path(args.preguntas))
     calientes = None
     if args.modo == "buscar":
@@ -318,6 +335,7 @@ def main():
               f"Productos que devuelven las búsquedas: {len(calientes)}")
 
     print(f"Modo {args.modo}{' (PROVISIONAL: no es la medida de CA3)' if args.modo == 'provisional' else ''}; "
+          f"{'pool de ' + str(args.conexiones) + ' conexiones' if args.conexiones else 'una conexión por cliente'}; "
           f"{args.segundos} s por nivel; conflicto con el catálogo: {'sí' if args.conflicto else 'no'}")
     print(f"{'sesiones':>8} {'búsquedas':>9} {'p50 ms':>8} {'p95 ms':>8} {'máx ms':>8} {'búsq/s':>7} "
           f"{'bloq. fila':>10} {'errores':>7}  espera principal")

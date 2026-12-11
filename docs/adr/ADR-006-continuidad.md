@@ -1,6 +1,6 @@
 # ADR-006 · Continuidad: ARCHIVELOG, backup y recuperación
 
-Estado: propuesta (2026-12-08) · Autor: E054 · Revisor: E048 · Tema: T9 · Fase: F8
+Estado: aceptado (2026-12-10; propuesto el 2026-12-08) · Autor: E054 · Revisor: E048 · Tema: T9 · Fase: F8
 
 ## Contexto
 
@@ -48,3 +48,13 @@ Limitaciones de Oracle Free: no hay `RECOVER TABLE` ni paralelismo mayor que 1, 
 - Simulacro cronometrado con `date` antes y después: fallo provocado, recuperación, **RTO medido** y **RPO real** (filas perdidas).
 - El recall@10 antes y después.
 - Evidencia E08. `aceptacion.sh` → **CA5** (RTO ≤ 1 h y recall igual ±1 %).
+
+## Medido en F8 (simulacro, 2026-12-10)
+
+`tests/ca5.sh` (evidencia `docs/evidencias/F8/F8-simulacro.txt`) borra el índice HNSW y cronometra los dos caminos:
+
+- **Camino A (reconstruir): RTO 0,71 min, RPO 0** y recall igual (99,75 → 99,75, con el evaluador de F5). Es el camino que se documenta para este fallo.
+- **Camino B (Flashback PDB): RTO 0,10 min**, pero pierde todo lo posterior al punto de restauración, y la primera búsqueda tarda 0,7 s mientras se recarga el grafo. Se reserva para daños mayores que el índice.
+- **Hallazgo:** sin el índice, el buscador **no** se queda sin resultados, como suponía el contexto de este ADR. `FETCH APPROX` pasa a búsqueda exacta (182 ms con la búsqueda de F5). Además, con el ranking adaptativo de F5 la rama semántica solo se usa cuando no hay coincidencia exacta, así que perder el índice afecta a pocas consultas. Por eso el recall no se mueve. El impacto real de perder el índice es el coste de CPU con carga (F6), no la disponibilidad.
+- **CA5 se cumple:** RTO ≤ 60 min y recall igual (±1) en los dos caminos.
+- **Escenario 2 (Oracle Text), `tests/texto.sh`:** perder el índice de texto **sí** tumba el buscador (ORA-30600 / DRG-10599 en cada búsqueda), pero se recrea en 0,04 min. RTO 0,06 min y RPO 0. El índice más crítico es el que más rápido se recupera.

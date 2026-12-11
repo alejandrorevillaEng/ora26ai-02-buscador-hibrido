@@ -1,6 +1,6 @@
 # ADR-001 · Organización física: tablespaces, cuotas, esquemas y cuentas
 
-Estado: propuesta (2026-12-08) · Autor: E054 · Revisor: E048 · Tema: T5 · Fase: F3
+Estado: aceptado (2026-12-10; propuesto el 2026-12-08) · Autor: E054 · Revisor: E048 · Tema: T5 · Fase: F3
 
 ## Contexto
 

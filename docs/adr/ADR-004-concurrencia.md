@@ -90,3 +90,16 @@ Misma herramienta y mismas pruebas, con `BUSCAR_HIBRIDA` del PR #22: filtros fue
 - **CA3 mejora de 13,8 s a 2,5 s, pero sigue sin cumplirse.** La base atiende unas 60–70 búsquedas/s, y 50 sesiones sin pausa con p95 < 200 ms necesitan unas 250. La espera principal sigue siendo `resmgr:cpu quantum`: la CPU, no los bloqueos.
 - **Qué búsquedas cuestan (1 sesión, las 200 preguntas, la mejor de 3):** normales p50 4 ms, sinónimos 9 ms, **erratas 81 ms (p95 99 ms)**. Las 41 erratas son el 20 % de las preguntas, pero se llevan casi el 75 % de la CPU: son las que no tienen coincidencia exacta y pasan por fuzzy y por la rama semántica. La media es de 22 ms por búsqueda, y el presupuesto es de 8 ms.
 - **Siguiente paso (F5, ADR-003):** bajar el coste del camino de las erratas. `tests/ca3.sh` se repite después sin tocar la herramienta.
+
+## Medición final reproducible con pool de 4 (2026-12-11)
+
+Se repitió CA3 sobre la búsqueda de F5 con **50 clientes**, **pool fijo de 4 conexiones** y **30 s**, generando la evidencia con scripts/evidencia.sh.
+
+| Medición | p95 | Throughput | Errores | Espera principal |
+|---|---:|---:|---:|---|
+| Final documentada | **723,3 ms** | **168,3 búsquedas/s** | **0** | resmgr:cpu quantum |
+| Repeticiones anteriores | **740,4–902,2 ms** | **140,6–147,2 búsquedas/s** | **0** | resmgr:cpu quantum |
+
+**Resultado:** CA3 **no cumple** el objetivo de p95 < 200 ms. CA4 sí cumple: **0 productos sin stock**, 1.797 comprobaciones AS OF SCN y 0 bloqueos. Oracle tiene cpu_count=2; el cuello de botella observado es la CPU de Oracle Free, no un bloqueo de filas.
+
+La cifra final válida para esta ejecución es 723,3 ms. Las cifras antiguas de 157–178 ms no se reproducen y no se usan como evidencia final.

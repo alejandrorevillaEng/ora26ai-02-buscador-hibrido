@@ -1,0 +1,39 @@
+== EVIDENCIA proyecto=02 alumno=E054 hora=2026-12-10T21:55:16Z origen=F8-fra
+== EVIDENCIA contenedor=ab26adbcf750 pdb=IAPDB dbid=177146872 arranque=2026-12-10T21:28:47 scn=5479410
+
+   TOPE_GB   USADO_GB
+---------- ----------
+	20	 10.4
+
+FILE_TYPE		  PCT_USADO   FICHEROS
+------------------------ ---------- ----------
+ARCHIVED LOG			7.8	    17
+BACKUP PIECE		      42.18	    21
+FLASHBACK LOG		       1.95	     2
+
+NAME	     OPEN_MODE
+------------ ----------
+IAPDB	     READ WRITE
+PASS  contenedor oraia-02 en marcha (true)
+PASS  PDB IAPDB abierta (READWRITE)
+PASS  PDB IAPDB con estado guardado (OPEN)
+PASS  servicio iapdb en el listener (1)
+PASS  iaadmin conecta a IAPDB por el servicio (IAPDB)
+PASS  tablespaces BRISA_DATOS, BRISA_IA y BRISA_IDX (3)
+PASS  cuentas BRISA_OWNER, BRISA_APP y BRISA_OPS (3)
+PASS  BRISA_OWNER es solo de esquema (sin contraseña) (NONE)
+PASS  job de estadísticas activo (TRUE)
+PASS  alertas de espacio en los 3 tablespaces (3)
+PASS  Vector Pool configurado (VECTOR_MEMORY_SIZE > 0) (SI)
+PASS  modelo F2 de BRISA_OWNER (8 tablas) (8)
+PASS  paquete BUSCADOR_API válido (especificación y cuerpo) (2)
+PASS  índices Oracle Text y HNSW válidos (2)
+PASS  BRISA_APP puede ejecutar BUSCADOR_API (por ROL_CLIENTE) (1)
+PASS  roles ROL_CLIENTE, ROL_CATALOGO y ROL_ANALISTA (3)
+PASS  9 usuarios de prueba (3 por actor) (9)
+PASS  auditoría de DDL, privilegios y logons fallidos activa (3)
+PASS  purga de auditoría a 90 días programada (1)
+PASS  base en ARCHIVELOG (ARCHIVELOG)
+PASS  FRA dentro del volumen (/opt/oracle/oradata/fra)
+PASS  Flashback Database activado (YES)
+== Entorno OK
