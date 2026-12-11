@@ -336,3 +336,15 @@ Proyecto 02 · E054 · E048
 - **Proposito:** impedir una restauración destructiva por una variable de entorno mal configurada y exigir la aceptación completa antes de cerrar F9.
 - **Que hace:** bloquea `CONT=oraia-02` salvo confirmación explícita; el runbook usa `scripts/aceptacion.sh` y exige `6 PASS`, indicando que CA3 y CA4 dependen de F6.
 - **Evidencia de ejecucion:** `bash -n`, `py_compile` y `git diff --check` correctos; la protección se probó sin ejecutar Docker y bloqueó `oraia-02`.
+
+## Entrada 31 · F9 · exportación Data Pump con parfile temporal
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-11
+- **Prompt (literal):**
+  > Corregir `scripts/exportar.sh`, probar `expdp` realmente en `oraia-02` y comprobar que la contraseña no aparece en la línea de procesos.
+- **Codigo / accion recibida:** sustitución de la contraseña por un parfile temporal dentro del contenedor en `scripts/exportar.sh`.
+- **Donde se uso:** F9, exportación Data Pump desde `oraia-02`.
+- **Proposito:** permitir que Data Pump autentique con `SYSTEM` sin exponer la contraseña en `argv`, en el repositorio ni en los logs.
+- **Que hace:** genera el parfile por stdin, lo guarda con permisos restrictivos en `/tmp`, ejecuta `expdp parfile=...` y lo elimina mediante `trap` al terminar.
+- **Evidencia de ejecucion:** exportación real correcta; dump de `153706496` bytes, `80.000` productos, `80.000` vectores, `400.000` filas de stock y `10.000` historiales; log finalizado correctamente; `SHA256SUMS` verificado; parfile temporal eliminado y sin proceso `expdp` activo.

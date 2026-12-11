@@ -20,14 +20,26 @@ GRANT READ, WRITE ON DIRECTORY BRISA_EXPORT TO SYSTEM;
 EXIT
 SQL
 
-printf '%s\n' "$ORACLE_PWD" | docker exec -i "$CONT_EXPORT" expdp "system@//localhost:1521/$SERVICIO" \
-  schemas=BRISA_OWNER \
-  directory=BRISA_EXPORT \
-  dumpfile="$DUMPFILE" \
-  logfile="$LOGFILE" \
-  content=ALL \
-  exclude=STATISTICS \
-  metrics=YES
+# Data Pump no consume de forma fiable la contraseña desde stdin en todos los
+# entornos. Se usa un parfile temporal dentro del contenedor: no aparece en
+# argv/ps y se elimina siempre al terminar.
+{
+  printf 'userid=system/%s@//localhost:1521/%s\n' "$ORACLE_PWD" "$SERVICIO"
+  printf 'schemas=BRISA_OWNER\n'
+  printf 'directory=BRISA_EXPORT\n'
+  printf 'dumpfile=%s\n' "$DUMPFILE"
+  printf 'logfile=%s\n' "$LOGFILE"
+  printf 'content=ALL\n'
+  printf 'exclude=STATISTICS\n'
+  printf 'metrics=YES\n'
+} | docker exec -i "$CONT_EXPORT" sh -c '
+  set -eu
+  par=/tmp/brisa_export.par
+  trap "rm -f \"$par\"" EXIT
+  umask 077
+  cat > "$par"
+  expdp parfile="$par"
+'
 
 docker cp "$CONT_EXPORT:$RUTA_CONTENEDOR/$DUMPFILE" "$SALIDA/$DUMPFILE"
 docker cp "$CONT_EXPORT:$RUTA_CONTENEDOR/$LOGFILE" "$SALIDA/$LOGFILE"
