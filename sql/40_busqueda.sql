@@ -41,12 +41,13 @@ CREATE OR REPLACE PACKAGE BODY buscador_api AS
   ) RETURN SYS_REFCURSOR IS
     l_resultado SYS_REFCURSOR;
     l_texto_lexico VARCHAR2(4000) := NVL(p_texto, ' ');
-    l_consulta_exacta VARCHAR2(4000);
     l_consulta_lexica VARCHAR2(4000);
-    l_coincidencias NUMBER;
-    l_token VARCHAR2(200);
-    l_pieza VARCHAR2(500);
-    l_token_coincidencias NUMBER;
+    l_existe NUMBER;
+    l_descartadas NUMBER := 0;
+    l_n PLS_INTEGER := 0;
+    l_palabra VARCHAR2(400);
+    l_termino VARCHAR2(400);
+    l_ids sys.odcinumberlist;
   BEGIN
     FOR sinonimo IN (
       SELECT termino, equivalencias
@@ -63,32 +64,63 @@ CREATE OR REPLACE PACKAGE BODY buscador_api AS
         'i'
       );
     END LOOP;
-    l_consulta_exacta := '{' || REPLACE(REPLACE(REPLACE(TRIM(l_texto_lexico), '{', ' '), '}', ' '), ' ', '} AND {') || '}';
-    SELECT COUNT(*)
-    INTO l_coincidencias
-    FROM productos
-    WHERE CONTAINS(texto_busqueda, l_consulta_exacta, 1) > 0;
-    IF l_coincidencias > 0 THEN
-      -- Las coincidencias exactas evitan que vecinos semanticos irrelevantes desplacen resultados validos.
-      l_consulta_lexica := l_consulta_exacta;
-    ELSE
-      l_consulta_lexica := NULL;
-      FOR posicion IN 1..REGEXP_COUNT(TRIM(l_texto_lexico), '[^[:space:]]+') LOOP
-        l_token := REGEXP_SUBSTR(TRIM(l_texto_lexico), '[^[:space:]]+', 1, posicion);
-        SELECT COUNT(*)
-        INTO l_token_coincidencias
-        FROM productos
-        WHERE CONTAINS(texto_busqueda, '{' || REPLACE(REPLACE(l_token, '{', ' '), '}', ' ') || '}', 1) > 0;
-        IF l_token_coincidencias > 0 THEN
-          l_pieza := '{' || l_token || '}';
-        ELSE
-          l_pieza := 'fuzzy({' || l_token || '}, 60, 3, WEIGHT)';
+    -- Solo se usa fuzzy para palabras que no estan en el vocabulario de Oracle Text.
+    LOOP
+      l_n := l_n + 1;
+      l_palabra := REGEXP_SUBSTR(l_texto_lexico, '[[:alnum:]]+', 1, l_n);
+      EXIT WHEN l_palabra IS NULL;
+      EXECUTE IMMEDIATE 'SELECT COUNT(*) FROM brisa_owner.dr$ix_productos_text$i WHERE token_text = UPPER(:1) AND ROWNUM = 1'
+        INTO l_existe USING l_palabra;
+      IF l_existe > 0 THEN
+        l_termino := '{' || l_palabra || '}';
+      ELSE
+        l_termino := 'fuzzy({' || l_palabra || '}, 60, 3, WEIGHT)';
+        SELECT COUNT(*) INTO l_existe FROM productos
+        WHERE CONTAINS(texto_busqueda, l_termino, 1) > 0 AND ROWNUM = 1;
+        IF l_existe = 0 THEN
+          l_descartadas := l_descartadas + 1;
         END IF;
-        l_consulta_lexica := CASE
-          WHEN l_consulta_lexica IS NULL THEN l_pieza
-          ELSE l_consulta_lexica || ' ACCUM ' || l_pieza
-        END;
-      END LOOP;
+      END IF;
+      IF l_existe > 0 THEN
+        l_consulta_lexica := l_consulta_lexica || CASE WHEN l_consulta_lexica IS NOT NULL THEN ' AND ' END || l_termino;
+      END IF;
+    END LOOP;
+
+    IF l_consulta_lexica IS NOT NULL AND l_descartadas = 0 THEN
+      SELECT producto_id BULK COLLECT INTO l_ids
+      FROM (
+        SELECT /*+ FIRST_ROWS(10) */ p.producto_id
+        FROM productos p
+        WHERE CONTAINS(p.texto_busqueda, l_consulta_lexica, 1) > 0
+          AND EXISTS (
+            SELECT /*+ NO_UNNEST */ 1 FROM tallas_stock s
+            WHERE s.producto_id = p.producto_id
+              AND s.stock > 0
+              AND (p_talla IS NULL OR s.talla = p_talla)
+          )
+        ORDER BY SCORE(1) DESC
+      )
+      WHERE ROWNUM <= 10;
+      IF l_ids.COUNT > 0 THEN
+        OPEN l_resultado FOR
+          SELECT /*+ LEADING(i) USE_NL(p) CARDINALITY(i 10) */
+                 p.producto_id, p.nombre, p.descripcion, p.categoria, p.color, p.precio,
+                 1 / (60 + i.puesto) AS puntuacion_rrf, 'lexico' AS origen
+          FROM (SELECT COLUMN_VALUE AS producto_id, ROWNUM AS puesto FROM TABLE(l_ids)) i
+          JOIN productos p ON p.producto_id = i.producto_id
+          ORDER BY i.puesto;
+        RETURN l_resultado;
+      END IF;
+    END IF;
+
+    IF l_consulta_lexica IS NULL THEN
+      l_consulta_lexica := '{' || REPLACE(REPLACE(NVL(TRIM(l_texto_lexico), ' '), '{', ' '), '}', ' ') || '}';
+    ELSE
+      SELECT COUNT(*) INTO l_existe FROM productos
+      WHERE CONTAINS(texto_busqueda, l_consulta_lexica, 1) > 0 AND ROWNUM = 1;
+      IF l_existe = 0 THEN
+        l_consulta_lexica := REPLACE(l_consulta_lexica, ' AND ', ' ACCUM ');
+      END IF;
     END IF;
 
     OPEN l_resultado FOR
@@ -98,44 +130,33 @@ CREATE OR REPLACE PACKAGE BODY buscador_api AS
         FROM (
           SELECT p.producto_id, SCORE(1) AS puntuacion
           FROM productos p
-          WHERE CONTAINS(
-                  p.texto_busqueda,
-                  l_consulta_lexica,
-                  1
-                ) > 0
-          ORDER BY SCORE(1) DESC, p.producto_id
+          WHERE CONTAINS(p.texto_busqueda, l_consulta_lexica, 1) > 0
+          ORDER BY SCORE(1) DESC
           FETCH FIRST 200 ROWS ONLY
         ) lex
         WHERE (
                 p_talla IS NULL
                 OR EXISTS (
-                  SELECT 1
-                  FROM tallas_stock s
-                  WHERE s.producto_id = lex.producto_id
-                    AND s.talla = p_talla
-                    AND s.stock > 0
+                  SELECT 1 FROM tallas_stock s
+                  WHERE s.producto_id = lex.producto_id AND s.talla = p_talla AND s.stock > 0
                 )
               )
           AND (
                 p_talla IS NOT NULL
                 OR EXISTS (
-                  SELECT 1
-                  FROM tallas_stock s
-                  WHERE s.producto_id = lex.producto_id
-                    AND s.stock > 0
+                  SELECT 1 FROM tallas_stock s
+                  WHERE s.producto_id = lex.producto_id AND s.stock > 0
+                )
               )
-            )
         ORDER BY puntuacion DESC, producto_id
         FETCH FIRST 50 ROWS ONLY
       ),
       vecinos_semanticos AS (
-        SELECT /*+ MATERIALIZE */ v.producto_id,
+        SELECT v.producto_id,
                VECTOR_DISTANCE(v.embedding, p_embedding, COSINE) AS distancia
         FROM productos_vec v
-        WHERE l_coincidencias = 0
-          AND v.embedding IS NOT NULL
-        ORDER BY distancia, v.producto_id
-        FETCH APPROX FIRST 200 ROWS ONLY
+        ORDER BY distancia
+        FETCH APPROX FIRST 20 ROWS ONLY
       ),
       candidatos_semanticos AS (
         SELECT producto_id,
@@ -144,20 +165,15 @@ CREATE OR REPLACE PACKAGE BODY buscador_api AS
         WHERE (
                 p_talla IS NULL
                 OR EXISTS (
-                  SELECT 1
-                  FROM tallas_stock s
-                  WHERE s.producto_id = v.producto_id
-                    AND s.talla = p_talla
-                    AND s.stock > 0
+                  SELECT 1 FROM tallas_stock s
+                  WHERE s.producto_id = v.producto_id AND s.talla = p_talla AND s.stock > 0
                 )
               )
           AND (
                 p_talla IS NOT NULL
                 OR EXISTS (
-                  SELECT 1
-                  FROM tallas_stock s
-                  WHERE s.producto_id = v.producto_id
-                    AND s.stock > 0
+                  SELECT 1 FROM tallas_stock s
+                  WHERE s.producto_id = v.producto_id AND s.stock > 0
                 )
               )
         ORDER BY distancia, producto_id
@@ -175,17 +191,9 @@ CREATE OR REPLACE PACKAGE BODY buscador_api AS
         )
         GROUP BY producto_id
       )
-      SELECT p.producto_id,
-             p.nombre,
-             p.descripcion,
-             p.categoria,
-             p.color,
-             p.precio,
+      SELECT p.producto_id, p.nombre, p.descripcion, p.categoria, p.color, p.precio,
              r.puntuacion_rrf,
-             CASE r.ramas
-               WHEN 2 THEN 'ambos'
-               ELSE r.origen_unico
-             END AS origen
+             CASE r.ramas WHEN 2 THEN 'ambos' ELSE r.origen_unico END AS origen
       FROM puntuaciones r
       JOIN productos p ON p.producto_id = r.producto_id
       ORDER BY r.puntuacion_rrf DESC, p.producto_id
@@ -205,11 +213,8 @@ CREATE OR REPLACE PACKAGE BODY buscador_api AS
       busqueda_id, cliente_id, fecha_busqueda, texto_busqueda,
       talla, resultados, sin_resultados
     ) VALUES (
-      seq_historial_busquedas.NEXTVAL,
-      p_cliente_id,
-      SYSDATE,
-      SUBSTR(p_texto, 1, 500),
-      p_talla,
+      seq_historial_busquedas.NEXTVAL, p_cliente_id, SYSDATE,
+      SUBSTR(p_texto, 1, 500), p_talla,
       LEAST(GREATEST(NVL(p_resultados, 0), 0), 10),
       CASE WHEN NVL(p_resultados, 0) = 0 THEN 'S' ELSE 'N' END
     );

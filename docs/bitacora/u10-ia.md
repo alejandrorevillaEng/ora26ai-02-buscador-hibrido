@@ -351,6 +351,19 @@ Proyecto 02 · E054 · E048
 - **Qué hace:** las mismas pruebas de la entrada 24, con la búsqueda de F5. La medición por tipos llama a `BUSCAR_HIBRIDA` como BRISA_APP tres veces por pregunta, se queda con la mejor y agrupa por `tipo` de `tests/preguntas.csv`.
 - **Evidencia de ejecución:** `F6-carga-buscar.txt` (2026-12-10T16:46Z, DBID 177146872): p95 de 88 ms / 799 ms / 1.323 ms / 3.516 ms con 1/10/25/50 sesiones, y unas 60–70 búsquedas/s (antes 8). Con el catálogo: 0 bloqueos, catálogo en 6,9 s y **CA4 = 0** en 1.130 comprobaciones. `tests/ca3.sh`: **2487.2 ms → CA3 sigue sin cumplirse**. Por tipos: normales 4 ms, sinónimos 9 ms y erratas 81 ms (p50).
 - **Medición final reproducible (2026-12-11, DBID 177146872):** 50 clientes, pool de 4, 30 s; p95 **723,3 ms**, throughput **168,3 búsquedas/s**, errores **0**, espera principal resmgr:cpu quantum. Repeticiones anteriores: p95 **740,4–902,2 ms** y throughput **140,6–147,2 búsquedas/s**. CA4: **0** productos sin stock en 1.797 comprobaciones. CA3 sigue sin cumplir; las cifras 157–178 ms no son reproducibles y no son válidas como resultado final.
+
+## Entrada 26 · F5 · reducción de sobrecaptura en erratas
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-10
+- **Prompt (literal):**
+  > Reducir el coste de las erratas sin degradar CA1, manteniendo el contrato de BUSCAR_HIBRIDA y preparando la repetición de CA3.
+- **Codigo / accion recibida:** ajuste de `sql/40_busqueda.sql` para eliminar los conteos por término del camino fuzzy y reducir la sobrecaptura semántica de 200 a 20 vecinos cuando no hay coincidencia exacta.
+- **Donde se uso:** F5, optimización de CA3.
+- **Proposito:** reducir el coste de las erratas, que concentran la mayor parte de la CPU en la carga concurrente.
+- **Que hace:** conserva un único chequeo exacto para separar consultas normales de erratas, construye directamente el fuzzy limitado cuando procede y usa 20 vecinos semánticos antes del filtro final.
+- **Evidencia de ejecucion:** CA1 se mantiene en `99.75%` con 20 vecinos; la medición del p95 con 50 sesiones queda pendiente de F6.
+
 ## Entrada 27 · F8 · tope de la FRA a 20 GB
 
 - **Alumno:** E054
@@ -366,3 +379,15 @@ Proyecto 02 · E054 · E048
 - **Propósito:** que la base vuelva a arrancar y que repetir el despliegue no baje otra vez el tope.
 - **Qué hace:** la FRA guarda los backups, los archivelogs y los logs de Flashback. Al llegar al tope, Oracle no puede archivar el redo y no abre. Con más tope hay sitio para archivar. Es un máximo: no reserva el disco.
 - **Evidencia de ejecución:** `docs/evidencias/F8/F8-fra.txt`: el tope a 20 GB, lo que ocupa la FRA, la PDB abierta y `verificar.sh` en PASS.
+
+## Entrada 29 · F5 · fuzzy selectivo y uso del índice vectorial
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-11
+- **Prompt (literal):**
+  > Integrar la solución de Alejandro para que fuzzy solo se use en palabras que no están en el catálogo, eliminar el filtro que ralentiza el índice vectorial y validar CA1.
+- **Codigo / accion recibida:** actualización de `sql/40_busqueda.sql`, `datos/generar.py`, `datos/embeddings.py` y `scripts/config.sh`.
+- **Donde se uso:** F5, optimización de CA3 y preparación de F9.
+- **Proposito:** evitar fuzzy innecesario, permitir que Oracle Text use el vocabulario existente y asegurar que las pruebas Python respeten el puerto del contenedor seleccionado.
+- **Que hace:** consulta `DR$IX_PRODUCTOS_TEXT$I` para construir términos exactos; aplica fuzzy solo a palabras desconocidas; devuelve pronto los resultados léxicos completos; ejecuta la rama semántica sin `WHERE v.embedding IS NOT NULL`; y obtiene el puerto desde `PUERTO` en los scripts Python.
+- **Evidencia de ejecucion:** compilación SQL correcta, búsqueda de control correcta y CA1 local `99,75%`; CA3 concurrente queda pendiente de la medición de F6.

@@ -18,7 +18,7 @@ def connect() -> oracledb.Connection:
     connection = oracledb.connect(
         user="sys",
         password=os.environ["ORACLE_PWD"],
-        dsn="localhost:1502/iapdb",
+        dsn=f"localhost:{os.getenv('PUERTO', '1502')}/iapdb",
         mode=oracledb.SYSDBA,
     )
     connection.call_timeout = 120_000
