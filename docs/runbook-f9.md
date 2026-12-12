@@ -39,7 +39,7 @@ En `oraia-02-prueba` (puerto `1503`), con el dump de `153706496` bytes y sin com
 - El tiempo total del script, incluida la copia y la preparacion, fue `596,32 s`.
 - Se importaron `80.000` productos, `80.000` vectores, `400.000` filas de stock y `10.000` historiales.
 
-La aceptación final reproducible se ejecutó en `oraia-02-prueba`: CA1, CA2, CA4, CA5 y CA6 pasan; CA3 queda no conforme con `3327,9 ms` frente al objetivo `<200 ms`. La medición previa de `oraia-02` fue `767,1 ms` y se conserva sin sustituirla. Al no haber `6 PASS`, esta medición no constituye E09 y E09 no se genera.
+La aceptación final reproducible se ejecutó en `oraia-02-prueba`: CA1, CA2, CA4, CA5 y CA6 pasan; CA3 queda no conforme con `3327,9 ms` frente al objetivo `<200 ms`. La medición previa de `oraia-02` fue `767,1 ms` y se conserva sin sustituirla. En CA3: 50 sesiones, pool de 4, throughput `30,3 búsquedas/s`, errores `0`, bloqueos de fila `0`, espera principal `resmgr:cpu quantum` y máximo `4043,6 ms`. Al no haber `6 PASS`, esta medición no constituye E09 y E09 no se genera.
 
 El cierre de F9 no incluye otra optimización de CA3 sin un cambio concreto, medido y revisado.
 
