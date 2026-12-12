@@ -11,7 +11,7 @@ Proyecto 02 · E054 · E048
 - **Prompt (literal):**
   > conectate a mi vault de obsidian y lee la nota investigacion ABD caso 02 y seguimos con F1
 
-  > paso lo ponemos en publico 
+  > paso lo ponemos en publico
 
   > estos comandos no los he puesto aun
 - **Código / acción recibida:** Claude ejecutó con `gh` desde la cuenta del alumno: `gh repo edit --visibility public`; `PUT /repos/.../branches/main/protection` (PR obligatorio con 1 aprobación, `enforce_admins`, sin force-push ni borrado); `gh issue edit 10 --remove-assignee alejandrorevillaEng` y `gh issue edit 11 --add-assignee navarro807`.
@@ -25,7 +25,7 @@ Proyecto 02 · E054 · E048
 - **Alumno:** E054
 - **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-08
 - **Prompt (literal):**
-  > vamos a pasar a la parte 2 para hacerla completa 
+  > vamos a pasar a la parte 2 para hacerla completa
 - **Código / acción recibida:** script de PowerShell `crear_issues.ps1`, ejecutado por el alumno: crea la etiqueta `bloqueo`, los hitos H1–H4 y los Issues #1–#11 (Diseño, F1–F9 y Aceptación), cada uno con su responsable y su lista de tareas.
 - **Dónde se usó:** F1, paso 2.
 - **Propósito:** un Issue por fase con su responsable, como pide el flujo de trabajo del caso.
@@ -138,7 +138,7 @@ Proyecto 02 · E054 · E048
 - **Alumno:** E054
 - **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-08
 - **Prompt (literal):**
-  > perfecto todo terminado seguimos 
+  > perfecto todo terminado seguimos
 - **Código / acción recibida:** `sql/80_continuidad.sql`, `sql/rman_configurar.rman`, `scripts/backup.sh`, `docs/runbook-recuperacion.md` (borrador), los cambios en `scripts/desplegar.sh` (paso 5b) y en `scripts/verificar.sh` (3 comprobaciones), y la nota de lo medido en el ADR-006. La IA ejecutó `desplegar.sh` y `backup.sh` en el contenedor del alumno.
 - **Dónde se usó:** F8, primera parte. El simulacro de pérdida del índice vectorial queda para cuando exista F4.
 - **Propósito:** que los archivelogs y los backups sobrevivan a recrear el contenedor, y tener un backup diario validado y un procedimiento de recuperación escrito.
@@ -283,18 +283,6 @@ Proyecto 02 · E054 · E048
 - **Que hace:** los scripts imprimen solo el valor numérico en la última línea; CA6 usa una conexión administrativa para la línea base; el Python es configurable; la secuencia de historial usa `CACHE 100`; los términos exactos de Oracle Text se escapan con llaves.
 - **Evidencia de ejecucion:** `bash -n` y `py_compile` correctos; la errata de control baja de aproximadamente 31 s a 3,2 s. El p95 de 50 sesiones queda pendiente de la repetición de F6.
 
-## Entrada 26 · F5 · reducción de sobrecaptura en erratas
-
-- **Alumno:** E048
-- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-10
-- **Prompt (literal):**
-  > Reducir el coste de las erratas sin degradar CA1, manteniendo el contrato de BUSCAR_HIBRIDA y preparando la repetición de CA3.
-- **Codigo / accion recibida:** ajuste de `sql/40_busqueda.sql` para eliminar los conteos por término del camino fuzzy y reducir la sobrecaptura semántica de 200 a 20 vecinos cuando no hay coincidencia exacta.
-- **Donde se uso:** F5, optimización de CA3.
-- **Proposito:** reducir el coste de las erratas, que concentran la mayor parte de la CPU en la carga concurrente.
-- **Que hace:** conserva un único chequeo exacto para separar consultas normales de erratas, construye directamente el fuzzy limitado cuando procede y usa 20 vecinos semánticos antes del filtro final.
-- **Evidencia de ejecucion:** CA1 se mantiene en `99.75%` con 20 vecinos; la medición del p95 con 50 sesiones queda pendiente de F6.
-
 ## Entrada 21 · F8 (segunda parte) · simulacro de CA5 y pérdida del índice de texto
 
 - **Alumno:** E054
@@ -324,6 +312,73 @@ Proyecto 02 · E054 · E048
 - **Propósito:** que la evidencia de CA5 use la métrica de relevancia definitiva (la regla de `datos/generar.py`) en lugar del evaluador antiguo de F4.
 - **Qué hace:** lo mismo que la entrada 21, pero con la búsqueda adaptativa de F5 y el evaluador nuevo. El recall de partida es ahora 99,75. Con el ranking adaptativo, la rama semántica solo se usa cuando no hay coincidencia exacta, así que perder el índice HNSW afecta a pocas consultas (lo explica ADR-006).
 - **Evidencia de ejecución:** `F8-simulacro.txt` (2026-12-10T16:42Z, DBID 177146872): RTO A 0,71 min (RPO 0) y B 0,10 min, recall@10 99,75 → 99,75 en los dos caminos. Sin índice, la búsqueda responde en 182 ms. Última línea `0.10`, código 0.
+
+## Entrada 23 · F6 · herramienta de carga y E06 provisional
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-09
+- **Prompt (literal):**
+  > f6
+- **Código / acción recibida:** `scripts/carga.py`, `scripts/carga.sh`, la evidencia `docs/evidencias/F6/F6-carga-provisional.txt` y el apartado «Medido en F6» de ADR-004. La IA ejecutó la carga en el contenedor del alumno (niveles de 1 a 75 sesiones y el conflicto con el catálogo), que dejó el catálogo exactamente como estaba.
+- **Dónde se usó:** F6, implementando ADR-004, antes de que exista `BUSCAR` (F4).
+- **Propósito:** tener la medición de concurrencia lista para CA3 y CA4, y saber desde ya dónde está el límite de la plataforma.
+- **Qué hace:** lanza N sesiones que buscan sin pausa durante unos segundos y mide p50, p95, máximo y búsquedas/s. Cada 0,5 s muestrea `V$SESSION` para contar las búsquedas que esperan un bloqueo de fila (`enq: TX`) y la espera principal. Con `--conflicto`, CATALOGO2 actualiza a la vez 2.000 productos en lotes de 200 con COMMIT, en orden de `producto_id` (precio, y stock a 0 en la mitad). Cada búsqueda con talla se comprueba con `AS OF SCN` para CA4, y se mide el undo (`undo change vector size`) y los ORA-01555. Al terminar restaura los valores originales. Tiene un modo provisional (consulta filtrada como CATALOGO1) y otro `buscar` (procedimiento de F4 como BRISA_APP, con la llamada en `SQL_BUSCAR` para ajustarla a su firma).
+- **Evidencia de ejecución:** `docs/evidencias/F6/F6-carga-provisional.txt`: 0 bloqueos de fila, CA4 con 0 de 1.252 y el límite de CPU a partir de ~10 sesiones (`resmgr:cpu quantum`).
+
+## Entrada 24 · F6 · carga con `BUSCAR_HIBRIDA`, CA3, CA4 y diagnóstico del filtro
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-09
+- **Prompt (literal):**
+  > ya le he mandado eso a navarro y he creado el request vamos a seguir con el f6
+
+  > cuanto falta con las pruebas que lleva 32 min creo
+
+  > suspendi el pc sigue por donde ibas
+
+  > Hecho
+- **Código / acción recibida:** el modo `buscar` de `scripts/carga.py`, `tests/ca3.sh`, `tests/ca4.sh`, `sql/diagnostico_f6.sql`, las evidencias `docs/evidencias/F6/F6-carga-buscar.txt` y `F6-diagnostico-filtro.txt` el apartado «Medido en F6 con `BUSCAR_HIBRIDA`» de ADR-004 (que pasa a aceptado) y la gráfica `docs/evidencias/F6/F6-usuarios-p95.svg` con `scripts/grafica_carga.py`, que lee la tabla de la E06 y escribe un SVG sin dependencias. La IA ejecutó la carga en el contenedor del alumno. La primera ejecución se repitió porque el PC se suspendió a mitad, y se comprobó que el catálogo volvía a sus valores originales (16.000 tallas sin stock).
+- **Dónde se usó:** F6, ya con F4 fusionado (#18).
+- **Propósito:** medir CA3 y CA4 con la búsqueda real y, como CA3 no se cumple, encontrar la causa para F5.
+- **Qué hace:** antes de medir, calcula el embedding de las 200 preguntas con `datos/buscar.py` (F4) y mide su coste aparte. Lanza cada búsqueda una vez para conocer los 842 productos que devuelven, y esos son los que actualiza el catálogo durante el conflicto (2.000 en lotes de 200, la mitad sin stock en todas las tallas). Las sesiones llaman a `BUSCAR_HIBRIDA` como `BRISA_APP`. CA4 comprueba con `AS OF SCN` que cada producto devuelto tenía stock en la talla pedida. Las búsquedas por segundo se calculan sobre la duración real del nivel. `ca3.sh` y `ca4.sh` siguen el contrato de `aceptacion.sh`: el valor va en la última línea. `diagnostico_f6.sql` cronometra la rama semántica con el filtro dentro y fuera del HNSW.
+- **Evidencia de ejecución:** `F6-carga-buscar.txt`: 0 bloqueos de fila, CA4 = 0 y p95 de 13,8 s con 50 sesiones (CA3 no se cumple). `F6-diagnostico-filtro.txt`: 0,75–1,6 s con el filtro dentro del HNSW y ~10 ms filtrando después.
+
+## Entrada 25 · F6 · CA3 y CA4 repetidos con la búsqueda de F5
+  Pegado a continuación, el mensaje de E048: «PR #21 · F6: 1. Usa la versión de BUSCAR_HIBRIDA de F5 con filtros fuera de HNSW y ranking adaptativo. 2. Ejecuta tests/ca3.sh con 50 sesiones y actualiza F6-carga-buscar.txt y la gráfica p95. 3. Ejecuta tests/ca4.sh y conserva el resultado CA4 = 0 y 0 bloqueos. 4. No cierres CA3 como aprobado hasta que el p95 sea < 200 ms. 5. Actualiza ADR-004 y la bitácora con las mediciones finales.» (más los pasos equivalentes para el PR #20).
+- **Código / acción recibida:** integrar `f5-rendimiento` (#22) en `f6-concurrencia` sin commit, resolviendo el conflicto de `u10-ia.md` (se mantiene el archivo de E048 y las entradas 15 y 16 de F6 pasan a ser la 23 y la 24, al final, detrás de las de F5 y F8). Repetir el barrido 1/10/25/50 sesiones, el conflicto con el catálogo (lo mismo que `tests/ca4.sh`) y `tests/ca3.sh`. Sustituir `F6-carga-buscar.txt`, regenerar `F6-usuarios-p95.svg` (en `scripts/grafica_carga.py` solo cambia el subtítulo, que ahora dice «de F5») y añadir a ADR-004 el apartado «Medido en F6 con la búsqueda de F5». Medir además el tiempo de cada tipo de pregunta con una sesión, para localizar el coste. `carga.py` no cambia.
+- **Dónde se usó:** F6 (PR #21), después del PR #22 de F5.
+- **Propósito:** medir CA3 y CA4 con la búsqueda definitiva y decir a F5 dónde está el coste que queda.
+- **Qué hace:** las mismas pruebas de la entrada 24, con la búsqueda de F5. La medición por tipos llama a `BUSCAR_HIBRIDA` como BRISA_APP tres veces por pregunta, se queda con la mejor y agrupa por `tipo` de `tests/preguntas.csv`.
+- **Evidencia de ejecución:** `F6-carga-buscar.txt` (2026-12-10T16:46Z, DBID 177146872): p95 de 88 ms / 799 ms / 1.323 ms / 3.516 ms con 1/10/25/50 sesiones, y unas 60–70 búsquedas/s (antes 8). Con el catálogo: 0 bloqueos, catálogo en 6,9 s y **CA4 = 0** en 1.130 comprobaciones. `tests/ca3.sh`: **2487.2 ms → CA3 sigue sin cumplirse**. Por tipos: normales 4 ms, sinónimos 9 ms y erratas 81 ms (p50).
+- **Medición final reproducible (2026-12-11, DBID 177146872):** 50 clientes, pool de 4, 30 s; p95 **723,3 ms**, throughput **168,3 búsquedas/s**, errores **0**, espera principal resmgr:cpu quantum. Repeticiones anteriores: p95 **740,4–902,2 ms** y throughput **140,6–147,2 búsquedas/s**. CA4: **0** productos sin stock en 1.797 comprobaciones. CA3 sigue sin cumplir; las cifras 157–178 ms no son reproducibles y no son válidas como resultado final.
+
+## Entrada 26 · F5 · reducción de sobrecaptura en erratas
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-10
+- **Prompt (literal):**
+  > Reducir el coste de las erratas sin degradar CA1, manteniendo el contrato de BUSCAR_HIBRIDA y preparando la repetición de CA3.
+- **Codigo / accion recibida:** ajuste de `sql/40_busqueda.sql` para eliminar los conteos por término del camino fuzzy y reducir la sobrecaptura semántica de 200 a 20 vecinos cuando no hay coincidencia exacta.
+- **Donde se uso:** F5, optimización de CA3.
+- **Proposito:** reducir el coste de las erratas, que concentran la mayor parte de la CPU en la carga concurrente.
+- **Que hace:** conserva un único chequeo exacto para separar consultas normales de erratas, construye directamente el fuzzy limitado cuando procede y usa 20 vecinos semánticos antes del filtro final.
+- **Evidencia de ejecucion:** CA1 se mantiene en `99.75%` con 20 vecinos; la medición del p95 con 50 sesiones queda pendiente de F6.
+
+## Entrada 27 · F8 · tope de la FRA a 20 GB
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.5), 2026-12-10
+- **Prompt (literal):**
+  > porque no arranca oracle
+
+  > le he pasado a navarro pero que te refieres con eso e que cambia le mando esto a navarro y esto en que influiria el subirlo
+
+  > si
+- **Código / acción recibida:** en `sql/80_continuidad.sql`, `db_recovery_file_dest_size` pasa de 10G a 20G. En `docs/runbook-recuperacion.md`, el escenario 6 (la FRA se llena y la base no arranca). La IA leyó el alert log, subió el tope con la base montada y la abrió.
+- **Dónde se usó:** F8, `sql/80_continuidad.sql` (lo ejecuta `desplegar.sh`).
+- **Propósito:** que la base vuelva a arrancar y que repetir el despliegue no baje otra vez el tope.
+- **Qué hace:** la FRA guarda los backups, los archivelogs y los logs de Flashback. Al llegar al tope, Oracle no puede archivar el redo y no abre. Con más tope hay sitio para archivar. Es un máximo: no reserva el disco.
+- **Evidencia de ejecución:** `docs/evidencias/F8/F8-fra.txt`: el tope a 20 GB, lo que ocupa la FRA, la PDB abierta y `verificar.sh` en PASS.
 
 ## Entrada 29 · F5 · fuzzy selectivo y uso del índice vectorial
 
