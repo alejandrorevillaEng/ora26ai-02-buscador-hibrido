@@ -438,3 +438,15 @@ Proyecto 02 · E054 · E048
 - **Proposito:** obtener una restauración reproducible sin errores de objetos preexistentes y separar el coste de datos, HNSW y Oracle Text.
 - **Que hace:** conserva tablas, datos, vectores, índices, constraints y relaciones; excluye usuario, secuencia, paquete, procedimiento, vista y estadísticas que ya gestiona el despliegue; usa parfile temporal y permisos correctos para Oracle.
 - **Evidencia de ejecucion:** Data Pump finalizado correctamente en `6 min 43 s`; HNSW `111 s`; Oracle Text `82 s`; tiempo total del script `596,32 s`; `80.000` productos, `80.000` vectores, `400.000` stocks y `10.000` historiales. E09 y aceptación completa quedan pendientes.
+
+## Entrada 33 · F9 · aceptación final y cierre
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-12
+- **Prompt (literal):**
+  > Cerramos F9 documentando CA3 como no conforme. Conservamos la medición real del contenedor de prueba: 3327,9 ms, junto con CA1, CA2, CA4, CA5 y CA6 en PASS. No generamos E09 porque no hay 6 PASS. No intentamos otra optimización sin un cambio concreto, medido y revisado. Documentemos también la diferencia respecto a los 767,1 ms de oraia-02, sin sustituir ni ocultar ninguna cifra.
+- **Codigo / accion recibida:** cierre documental de F9 tras ejecutar la aceptación en `oraia-02-prueba`; no se modifica el umbral de CA3 ni se realiza otra optimización.
+- **Donde se uso:** F9, aceptación final reproducible en el contenedor de prueba.
+- **Proposito:** conservar los resultados reales y cerrar F9 transparentemente, diferenciando la medición de `oraia-02-prueba` de la medición previa de `oraia-02`.
+- **Que hace:** registra CA1, CA2, CA4, CA5 y CA6 como PASS; registra CA3 como no conforme con `3327,9 ms` frente al objetivo `<200 ms`; conserva además la medición previa de `767,1 ms` de `oraia-02`; no genera E09 al no existir `6 PASS`.
+- **Evidencia de ejecucion:** verificación del entorno `22 PASS`; pruebas de acceso `20 PASS`; CA1 `99,75 %`; CA2 `0 %`; CA4 `0 filas`; CA5 RTO `3,09 min` por reconstrucción y `0,83 min` por Flashback, con recall `99,75`; CA6 mejora de `44,76` puntos; CA3 `3327,9 ms`, con espera principal `resmgr:cpu quantum`.
