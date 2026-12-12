@@ -20,6 +20,7 @@ El buscador debe responder en menos de 200 ms en p95 con 50 búsquedas simultán
 - La consulta híbrida se ejecutará dentro de Oracle mediante CTEs: candidatos léxicos, candidatos semánticos, RRF, origen, filtros y `FETCH FIRST 10 ROWS ONLY`.
 - Se ejecutará `DBMS_STATS.GATHER_SCHEMA_STATS` después de la carga inicial y después de cambios relevantes en volumen o distribución. No se forzarán estadísticas frecuentes sin evidencia.
 - Se probarán `TARGET ACCURACY` 90, 95 y 99. Se elegirá el menor valor que mantenga recall@10 dentro del objetivo del caso, sin degradar CA1; la decisión final se incorporará a la evidencia de F5.
+- Para el camino fuzzy, la consulta semántica usa sobrecaptura de 20 vecinos antes de aplicar talla y stock; la cifra se conserva solo si las mediciones de CA1 y CA3 no se degradan.
 - Cada cambio se comparará contra una línea base, conservando plan, p50, p95, CPU, lecturas lógicas y recall.
 
 ## Por qué no las otras

@@ -97,3 +97,20 @@ bash scripts/desplegar.sh      # crea otro oraia-02 con el mismo volumen: datos,
 ## Escenario 5 · Se pierde el portátil o el volumen
 
 Los backups de RMAN están en el mismo volumen, así que **se pierden con él**. No se cumple la regla 3-2-1, y esto va como riesgo en el informe. La salida es la release de GitHub (F9): `bash scripts/desplegar.sh` en otra máquina + `restaurar.sh` con el volcado de Data Pump. RPO = la fecha de la última release.
+
+## Escenario 6 · La FRA se llena y la base no arranca
+
+**Ocurrió de verdad el 2026-12-10**, en el contenedor de E054. Síntoma: `oraia-02` aparece `unhealthy`, las conexiones fallan (`ORA-01034`, `DPY-6001`) y el alert log muestra `ORA-19809: limit exceeded for recovery files` y `ORA-16038: log … cannot be archived`. La FRA había llegado a su tope (entonces, 10 GB). Sin sitio para archivar el redo, Oracle no abre la base, para no perder cambios.
+
+```sql
+-- docker exec -it oraia-02 sqlplus / as sysdba
+STARTUP MOUNT
+ALTER SYSTEM SET db_recovery_file_dest_size = 20G SCOPE = BOTH;
+ALTER DATABASE OPEN;
+-- comprobar qué ocupa la FRA
+SELECT file_type, percent_space_used FROM v$recovery_area_usage WHERE percent_space_used > 0;
+```
+
+No se perdieron datos ni se borró ninguna copia. `sql/80_continuidad.sql` ya fija 20 GB, para que repetir `desplegar.sh` no vuelva a bajar el tope.
+
+**Límite conocido:** un backup completo ocupa unos 2,7 GB, así que una semana de backups diarios sin comprimir puede rozar los 20 GB. Hay que vigilar el espacio con la consulta anterior. No hay que borrar archivelogs a mano: se usa `DELETE OBSOLETE` de RMAN, que respeta la política de 7 días.

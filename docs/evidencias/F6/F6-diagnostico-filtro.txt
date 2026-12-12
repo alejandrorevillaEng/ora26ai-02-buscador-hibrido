@@ -1,0 +1,24 @@
+== EVIDENCIA proyecto=02 alumno=E054 hora=2026-12-09T21:06:56Z origen=F6-diagnostico-filtro
+== EVIDENCIA contenedor=ab26adbcf750 pdb=IAPDB dbid=177146872 arranque=2026-12-08T20:33:58 scn=3316829
+Elapsed: 00:00:00.00
+Elapsed: 00:00:00.00
+Elapsed: 00:00:00.00
+== semántica sin filtro x3
+Elapsed: 00:00:00.01
+Elapsed: 00:00:00.00
+Elapsed: 00:00:00.00
+== semántica con talla L dentro del HNSW (como en 40_busqueda.sql) x2
+Elapsed: 00:00:01.06
+Elapsed: 00:00:00.75
+== semántica con filtro hecho DESPUÉS (top-200 sin filtro y luego talla) x2
+Elapsed: 00:00:00.01
+Elapsed: 00:00:00.00
+== BUSCAR_HIBRIDA completa: talla L y sin talla (cada una: abrir el cursor y leerlo)
+Elapsed: 00:00:00.05
+Elapsed: 00:00:00.22
+Elapsed: 00:00:00.01
+Elapsed: 00:00:00.21
+== Vector Pool
+1MB POOL			  224	     142
+64KB POOL			   16	       2
+Elapsed: 00:00:00.00

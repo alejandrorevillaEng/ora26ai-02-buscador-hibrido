@@ -6,7 +6,8 @@
 WHENEVER SQLERROR EXIT FAILURE
 SET SERVEROUTPUT ON FEEDBACK OFF
 
-ALTER SYSTEM SET db_recovery_file_dest_size = 10G SCOPE = BOTH;
+-- 20G: con 10G la FRA se llenó y la instancia no arrancaba (ORA-19809, 2026-12-10; runbook, escenario 6)
+ALTER SYSTEM SET db_recovery_file_dest_size = 20G SCOPE = BOTH;
 ALTER SYSTEM SET db_recovery_file_dest = '/opt/oracle/oradata/fra' SCOPE = BOTH;
 -- Ventana de Flashback igual al RPO del caso (24 h = 1440 min)
 ALTER SYSTEM SET db_flashback_retention_target = 1440 SCOPE = BOTH;
@@ -23,7 +24,7 @@ BEGIN
     EXECUTE IMMEDIATE 'ALTER DATABASE FLASHBACK ON';
     DBMS_OUTPUT.PUT_LINE('Flashback Database activado (permite FLASHBACK PLUGGABLE DATABASE)');
   END IF;
-  DBMS_OUTPUT.PUT_LINE('ARCHIVELOG con FRA en /opt/oracle/oradata/fra (10G)');
+  DBMS_OUTPUT.PUT_LINE('ARCHIVELOG con FRA en /opt/oracle/oradata/fra (20G)');
 END;
 /
 -- Cambiar de log para que el siguiente archivelog ya caiga en la FRA
