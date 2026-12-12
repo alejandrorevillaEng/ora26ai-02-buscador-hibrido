@@ -1,0 +1,46 @@
+# F9 · Restauracion en limpio y release
+
+## Exportacion
+
+Desde la raiz del repositorio, con `config/.env` configurado:
+
+```bash
+bash scripts/exportar.sh release/f9
+cd release/f9 && sha256sum -c SHA256SUMS && cd ../..
+```
+
+El directorio `release/f9` contiene el dump, el log y sus hashes. El dump no se sube a Git; se adjunta a la release de GitHub.
+
+## Restauracion en un contenedor nuevo
+
+1. Preparar una copia de `config/.env` en la maquina destino sin incluirla en Git.
+2. Antes de ejecutar cualquier script, seleccionar explícitamente el entorno limpio:
+
+   ```bash
+   export CONT=oraia-02-prueba VOLUMEN=oraia-02-prueba-data PUERTO=1503
+   ```
+
+3. Levantar un contenedor limpio con `scripts/desplegar.sh` y confirmar `scripts/verificar.sh`.
+4. Ejecutar `scripts/restaurar.sh release/f9/brisa_owner_f9.dmp`.
+5. Ejecutar `scripts/desplegar.sh` de nuevo si es necesario para recompilar el paquete, recrear índices y reaplicar los permisos de F7.
+6. Comprobar `scripts/verificar.sh` y ejecutar `tests/acceso.sh` para verificar permisos, Redaction y auditoría después de `TABLE_EXISTS_ACTION=REPLACE`.
+7. Ejecutar `scripts/aceptacion.sh`; debe terminar con `6 PASS`, sin `FAIL` ni `PEND`.
+   Los scripts `tests/ca3.sh` y `tests/ca4.sh` llegan con F6 (PR #21), que debe estar fusionado antes de cerrar F9.
+8. Desde la raíz del repositorio, comprobar los hashes con `cd release/f9 && sha256sum -c SHA256SUMS && cd ../..`.
+9. Guardar la salida con `scripts/evidencia.sh F9-restauracion ...` y comparar recuentos con E02 y E04.
+
+## Medicion de restauracion
+
+En `oraia-02-prueba` (puerto `1503`), con el dump de `153706496` bytes y sin completar fases manualmente:
+
+- El job Data Pump termino correctamente en `6 min 43 s`.
+- La reconstruccion de `IX_PRODUCTOS_HNSW` tardo `111 s`.
+- La reconstruccion del indice Oracle Text tardo `82 s`.
+- El tiempo total del script, incluida la copia y la preparacion, fue `596,32 s`.
+- Se importaron `80.000` productos, `80.000` vectores, `400.000` filas de stock y `10.000` historiales.
+
+Esta medicion no constituye aun E09: falta ejecutar la aceptacion completa en el contenedor limpio y conservar su salida.
+
+## Release
+
+La release debe incluir el tag `v1.0`, el código del repositorio, `SHA256SUMS`, el dump Data Pump y la evidencia E09. No debe incluir `config/.env`, `login.sql`, contraseñas ni cachés de Python.

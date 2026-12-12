@@ -15,3 +15,6 @@ login.sql
 # Cachés locales de Python
 __pycache__/
 *.py[cod]
+
+# Dumps y evidencias locales de F9; el dump se adjunta solo a la release.
+release/

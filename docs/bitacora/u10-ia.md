@@ -380,6 +380,18 @@ Proyecto 02 · E054 · E048
 - **Qué hace:** la FRA guarda los backups, los archivelogs y los logs de Flashback. Al llegar al tope, Oracle no puede archivar el redo y no abre. Con más tope hay sitio para archivar. Es un máximo: no reserva el disco.
 - **Evidencia de ejecución:** `docs/evidencias/F8/F8-fra.txt`: el tope a 20 GB, lo que ocupa la FRA, la PDB abierta y `verificar.sh` en PASS.
 
+## Entrada 28 · F9 · parametrización y comprobaciones posteriores a la restauración
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-10
+- **Prompt (literal):**
+  > Corregir PR #24 para que el runbook no actúe sobre la base buena, el dump no use la FRA y la restauración compruebe permisos, Redaction y auditoría.
+- **Codigo / accion recibida:** parametrización de `scripts/config.sh` y `scripts/exportar.sh`, y actualización de `docs/runbook-f9.md`.
+- **Donde se uso:** F9, exportación y restauración en limpio.
+- **Proposito:** permitir ejecutar F9 sobre `oraia-02-prueba` sin tocar `oraia-02` y validar que `TABLE_EXISTS_ACTION=REPLACE` no elimina controles de seguridad.
+- **Que hace:** `CONT`, `VOLUMEN`, `PUERTO`, `PDB`, `SERVICIO` e `IMAGEN` admiten valores por entorno; el dump se guarda por defecto en `/opt/oracle/oradata/f9`, fuera de la FRA; el runbook exige ejecutar `verificar.sh` y `tests/acceso.sh` después de importar, antes de los CA.
+- **Evidencia de ejecucion:** comprobación sintáctica de los scripts; la restauración y la evidencia E09 quedan pendientes de ejecutarse en `oraia-02-prueba`.
+
 ## Entrada 29 · F5 · fuzzy selectivo y uso del índice vectorial
 
 - **Alumno:** E048
@@ -391,3 +403,38 @@ Proyecto 02 · E054 · E048
 - **Proposito:** evitar fuzzy innecesario, permitir que Oracle Text use el vocabulario existente y asegurar que las pruebas Python respeten el puerto del contenedor seleccionado.
 - **Que hace:** consulta `DR$IX_PRODUCTOS_TEXT$I` para construir términos exactos; aplica fuzzy solo a palabras desconocidas; devuelve pronto los resultados léxicos completos; ejecuta la rama semántica sin `WHERE v.embedding IS NOT NULL`; y obtiene el puerto desde `PUERTO` en los scripts Python.
 - **Evidencia de ejecucion:** compilación SQL correcta, búsqueda de control correcta y CA1 local `99,75%`; CA3 concurrente queda pendiente de la medición de F6.
+## Entrada 30 · F9 · bloqueo preventivo del contenedor de producción
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-11
+- **Prompt (literal):**
+  > Revisar que F9 no pueda restaurar accidentalmente sobre la base buena mientras esperamos la validación del equipo.
+- **Codigo / accion recibida:** endurecimiento de `scripts/restaurar.sh` y ajuste de `docs/runbook-f9.md`.
+- **Donde se uso:** F9, restauración Data Pump y aceptación final.
+- **Proposito:** impedir una restauración destructiva por una variable de entorno mal configurada y exigir la aceptación completa antes de cerrar F9.
+- **Que hace:** bloquea `CONT=oraia-02` salvo confirmación explícita; el runbook usa `scripts/aceptacion.sh` y exige `6 PASS`, indicando que CA3 y CA4 dependen de F6.
+- **Evidencia de ejecucion:** `bash -n`, `py_compile` y `git diff --check` correctos; la protección se probó sin ejecutar Docker y bloqueó `oraia-02`.
+
+## Entrada 31 · F9 · exportación Data Pump con parfile temporal
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-11
+- **Prompt (literal):**
+  > Corregir `scripts/exportar.sh`, probar `expdp` realmente en `oraia-02` y comprobar que la contraseña no aparece en la línea de procesos.
+- **Codigo / accion recibida:** sustitución de la contraseña por un parfile temporal dentro del contenedor en `scripts/exportar.sh`.
+- **Donde se uso:** F9, exportación Data Pump desde `oraia-02`.
+- **Proposito:** permitir que Data Pump autentique con `SYSTEM` sin exponer la contraseña en `argv`, en el repositorio ni en los logs.
+- **Que hace:** genera el parfile por stdin, lo guarda con permisos restrictivos en `/tmp`, ejecuta `expdp parfile=...` y lo elimina mediante `trap` al terminar.
+- **Evidencia de ejecucion:** exportación real correcta; dump de `153706496` bytes, `80.000` productos, `80.000` vectores, `400.000` filas de stock y `10.000` historiales; log finalizado correctamente; `SHA256SUMS` verificado; parfile temporal eliminado y sin proceso `expdp` activo.
+
+## Entrada 32 · F9 · restauración limpia y medición de Data Pump/HNSW
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2026-12-11
+- **Prompt (literal):**
+  > Recrear exclusivamente `oraia-02-prueba` y medir por separado importación, reconstrucción HNSW y tiempo total, sin completar fases manualmente.
+- **Codigo / accion recibida:** ajuste de `scripts/restaurar.sh` para excluir objetos de infraestructura ya creados por `desplegar.sh` y restauración limpia en el contenedor de prueba.
+- **Donde se uso:** F9, restauración Data Pump en `oraia-02-prueba`.
+- **Proposito:** obtener una restauración reproducible sin errores de objetos preexistentes y separar el coste de datos, HNSW y Oracle Text.
+- **Que hace:** conserva tablas, datos, vectores, índices, constraints y relaciones; excluye usuario, secuencia, paquete, procedimiento, vista y estadísticas que ya gestiona el despliegue; usa parfile temporal y permisos correctos para Oracle.
+- **Evidencia de ejecucion:** Data Pump finalizado correctamente en `6 min 43 s`; HNSW `111 s`; Oracle Text `82 s`; tiempo total del script `596,32 s`; `80.000` productos, `80.000` vectores, `400.000` stocks y `10.000` historiales. E09 y aceptación completa quedan pendientes.
