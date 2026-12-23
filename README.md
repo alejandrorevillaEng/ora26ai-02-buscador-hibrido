@@ -23,7 +23,6 @@ requiere seleccionar explícitamente el contenedor de prueba.
 - [Informe](docs/informe/informe.md)
 - [Informe PDF](docs/informe/informe.pdf)
 - [Matriz de trazabilidad](docs/matriz.md)
-- [Guion del vídeo](docs/guion-video.md)
 - [Plantilla y requisitos del vídeo](docs/video.md)
 - [Arquitectura](docs/arquitectura.md)
 - [ADR-003: rendimiento](docs/adr/ADR-003-rendimiento.md)

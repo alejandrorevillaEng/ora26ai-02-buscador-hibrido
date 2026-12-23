@@ -16,4 +16,5 @@
 PENDIENTE: sustituir esta línea por el enlace final de YouTube u OneDrive tras
 la edición y comprobación del vídeo.
 
-El guion cronometrado está en [guion-video.md](guion-video.md).
+El guion cronometrado se entrega por separado para la grabación y no forma
+parte del repositorio público.

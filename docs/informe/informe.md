@@ -82,5 +82,4 @@ revisado. E09 queda pendiente y no se genera.
 
 La trazabilidad está en [docs/matriz.md](../matriz.md), las decisiones en los
 ADR y las salidas en `docs/evidencias/`. El vídeo de entrega debe cumplir los
-requisitos de [docs/video.md](../video.md) y seguir el
-[guion cronometrado](../guion-video.md).
+requisitos de [docs/video.md](../video.md); el guion se entrega por separado.
