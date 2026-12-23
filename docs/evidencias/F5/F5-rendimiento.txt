@@ -1,0 +1,33 @@
+== EVIDENCIA proyecto=02 fase=F5 rendimiento
+== Fuentes: entradas 15-20 y 26 de docs/bitacora/u10-ia.md; F6-carga-buscar.txt; aceptación final de F9
+
+## Calidad y comparación de precisión
+
+- CA1: recall@10 `99,75 %` sobre 200 preguntas.
+- CA2: búsquedas sin resultados `0,00 %`.
+- CA6: léxico `54,63 %`, híbrido `99,39 %`, mejora `44,76 puntos`.
+- `TARGET ACCURACY 90`, `95` y `99`: comparación reproducible de vecinos con intersección `200/200` en las tres configuraciones.
+- Configuración final: `TARGET ACCURACY 95`, conservando CA1 `99,75 %`.
+
+La comparación de precisión no se presenta como una matriz de tiempos: no se
+capturaron p95 aislados para cada uno de los tres valores. El p95 de carga de
+la búsqueda F5 integrada en F6 fue `723,3 ms` con 50 sesiones, pool de 4,
+`168,3 búsquedas/s`, 0 errores y espera principal `resmgr:cpu quantum`.
+La aceptación final reproducible en `oraia-02-prueba` registró `3327,9 ms`,
+`30,3 búsquedas/s`, 0 errores, 0 bloqueos de fila y máximo `4043,6 ms`.
+
+## Decisión y límite
+
+Se mantiene `TARGET ACCURACY 95` porque conserva los vecinos medidos y CA1,
+sin afirmar que sea el menor valor de latencia: CA3 no cumple el objetivo de
+`<200 ms` y la espera dominante es `resmgr:cpu quantum`. La medición previa de
+`oraia-02` (`767,1 ms`) se conserva separada de la medición limpia de
+`oraia-02-prueba` (`3327,9 ms`).
+
+## Reproducibilidad
+
+La ejecución completa posterior de comparación por configuración no pudo
+cerrarse dentro del entorno disponible: la evaluación de 95 quedó bloqueada
+durante una ejecución prolongada y la de 99 no se inició. Por eso este fichero
+conserva únicamente cifras capturadas y señala explícitamente el alcance de
+cada medición; no sustituye datos ausentes por estimaciones.
