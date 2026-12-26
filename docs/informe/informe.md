@@ -12,9 +12,17 @@ de 384 dimensiones, un índice vectorial HNSW y fusión RRF. La consulta aplica
 los filtros de talla y stock antes de devolver el top diez.
 
 La solución mejora la calidad y la seguridad del buscador, pero el criterio de
-latencia con 50 clientes no se cumple en la aceptación final. Esta conclusión
-es deliberada: se conservan todas las mediciones, incluidas las diferencias
-entre contenedores, y no se genera E09 porque faltan seis PASS.
+latencia con 50 clientes no se cumple en la aceptación final. El problema de
+partida era que el 18 % de las búsquedas de la tienda terminaban sin
+resultados. Esta conclusión es deliberada: se conservan todas las mediciones,
+incluidas las diferencias entre contenedores, y no se genera E09 porque faltan
+seis PASS.
+
+**Recomendación final.** Mantener el buscador por sus mejoras de calidad,
+stock, seguridad y recuperación, pero no declarar CA3 conforme ni ocultar su
+coste. Antes de producción debe abordarse la latencia bajo carga con un cambio
+concreto, medido y revisado; mientras tanto, la edición Free y su límite de
+CPU son un riesgo explícito.
 
 ## Resultado de aceptación
 
@@ -23,7 +31,7 @@ entre contenedores, y no se genera E09 porque faltan seis PASS.
 | CA1 · Recall@10 | >= 90 % | 99,75 % | PASS |
 | CA2 · Sin resultados | < 5 % | 0 % | PASS |
 | CA3 · p95 con 50 sesiones | < 200 ms | 3327,9 ms | NO CONFORME |
-| CA4 · stock y talla inválidos | 0 | 0 en 2289 comprobaciones | PASS |
+| CA4 · stock y talla inválidos | 0 | 0 en 1797 comprobaciones AS OF SCN | PASS |
 | CA5 · RTO y recall | <= 1 h, +/-1 % | 3,09 min / 0,83 min; recall 99,75 % | PASS |
 | CA6 · mejora híbrida | >= 20 puntos | +44,76 puntos | PASS |
 
@@ -47,7 +55,7 @@ CA1 alcanza `99,75 %` sobre 200 preguntas y CA2 alcanza `0 %`. CA6 compara la
 línea léxica (`54,63 %`) con la híbrida (`99,39 %`) y obtiene una mejora de
 `44,76 puntos`.
 
-CA4 devuelve cero productos inválidos en `2289 comprobaciones`. La prueba de
+CA4 devuelve cero productos inválidos en `1797 comprobaciones AS OF SCN`. La prueba de
 concurrencia mantiene cero bloqueos de fila. La espera principal observada es
 `resmgr:cpu quantum`, que identifica la CPU limitada de Oracle Free como el
 cuello de botella de CA3.

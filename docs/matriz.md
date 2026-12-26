@@ -23,7 +23,7 @@ Las filas marcadas con **(B)** las cierra E048 en su ADR o su fase.
 |---|---|---|---|---|---|
 | RF1 · 10 productos ordenados por relevancia | (B) Puntuación RRF y `FETCH FIRST 10 ROWS ONLY` | T10 | F4 | ADR-002 | `evidencias/F4/F4-ia.txt` |
 | RF2 · Erratas y sinónimos | (B) `fuzzy` de Oracle Text para las erratas y embeddings para los sinónimos | T10 | F4 | ADR-002 | `evidencias/F4/F4-ia.txt` |
-| RF3 · Filtro de talla y stock | (B) Filtros en la misma consulta híbrida, normalmente después de RRF, con sobrecaptura o filtrado previo cuando el filtro sea muy selectivo | T6/T10 | F4–F5 | ADR-002/003 | `evidencias/F4/F4-ia.txt`, `evidencias/F6/F6-carga-provisional.txt` |
+| RF3 · Filtro de talla y stock | (B) Filtros en la misma consulta híbrida, normalmente después de RRF, con sobrecaptura o filtrado previo cuando el filtro sea muy selectivo | T6/T10 | F4–F5 | ADR-002/003 | `evidencias/F4/F4-ia.txt`, `evidencias/F6/F6-carga-buscar.txt`, `evidencias/F6/F6-diagnostico-filtro.txt` |
 | RF4 · Registrar las búsquedas sin resultados | Insertar en `HISTORIAL_BUSQUEDAS` con una marca de «sin resultados», y el analista lo ve agregado | T7/T10 | F4/F7 | ADR-005 | `evidencias/F7/F7-acceso.txt` |
 | RF5 · Origen de cada resultado (léxico, semántico o ambos) | (B) Columna de origen calculada en la fusión RRF | T10 | F4 | ADR-002 | `evidencias/F4/F4-ia.txt` |
 
