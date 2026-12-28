@@ -19,7 +19,7 @@ El buscador debe responder en menos de 200 ms en p95 con 50 búsquedas simultán
 - Se crearán el índice Oracle Text `CONTEXT`, el índice vectorial HNSW y solo los B-tree necesarios para las columnas de filtro y sus claves de unión, evitando índices redundantes.
 - La consulta híbrida se ejecutará dentro de Oracle mediante CTEs: candidatos léxicos, candidatos semánticos, RRF, origen, filtros y `FETCH FIRST 10 ROWS ONLY`.
 - Se ejecutará `DBMS_STATS.GATHER_SCHEMA_STATS` después de la carga inicial y después de cambios relevantes en volumen o distribución. No se forzarán estadísticas frecuentes sin evidencia.
-- Se probarán `TARGET ACCURACY` 90, 95 y 99. Se elegirá el menor valor que mantenga recall@10 dentro del objetivo del caso, sin degradar CA1; la decisión final se incorporará a la evidencia de F5.
+- Se compararon `TARGET ACCURACY` 90, 95 y 99 sobre una consulta reproducible: las tres configuraciones devolvieron una intersección de `200/200` vecinos con el resultado exacto. Se fija `TARGET ACCURACY 95` como configuración final reproducible, conservando CA1 en `99,75 %`; no se presenta esa comparación como una matriz de p95 aislados porque esos tiempos no se capturaron por configuración.
 - Para el camino fuzzy, la consulta semántica usa sobrecaptura de 20 vecinos antes de aplicar talla y stock; la cifra se conserva solo si las mediciones de CA1 y CA3 no se degradan.
 - Cada cambio se comparará contra una línea base, conservando plan, p50, p95, CPU, lecturas lógicas y recall.
 
@@ -34,7 +34,7 @@ El buscador debe responder en menos de 200 ms en p95 con 50 búsquedas simultán
 - + La consulta y sus filtros se optimizan y miden como una unidad dentro de Oracle.
 - + Los índices B-tree se limitan a las rutas de acceso justificadas por el caso.
 - + La precisión vectorial se ajusta con evidencia, no por una suposición.
-- - La elección final de `TARGET ACCURACY` queda pendiente de F5.
+- - CA3 continúa sin cumplir el objetivo de p95 bajo 50 sesiones; la CPU de Oracle Free es el cuello de botella medido.
 - - Actualizar estadísticas después de grandes cambios añade un paso operativo.
 - - Mantener varias mediciones exige conservar planes y resultados comparables.
 
@@ -42,5 +42,5 @@ El buscador debe responder en menos de 200 ms en p95 con 50 búsquedas simultán
 
 - F5 medirá la línea base y un solo cambio por experimento con 1, 25 y 50 sesiones.
 - Se revisarán `DBMS_XPLAN`, p50/p95, CPU y lecturas lógicas.
-- Se compararán `TARGET ACCURACY` 90/95/99 y se elegirá el menor que conserve recall@10 >= 90 %.
+- Se compararon `TARGET ACCURACY` 90/95/99 con `200/200` vecinos coincidentes; la configuración final queda en `95` y CA1 se conserva en `99,75 %`.
 - `aceptacion.sh` comprobará CA1 y CA3.

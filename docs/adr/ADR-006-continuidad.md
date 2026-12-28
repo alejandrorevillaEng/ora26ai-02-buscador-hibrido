@@ -39,7 +39,8 @@ Limitaciones de Oracle Free: no hay `RECOVER TABLE` ni paralelismo mayor que 1, 
 - \+ Con los archivelogs, el RPO real es de minutos, muy por debajo de las 24 h.
 - \+ Hay un procedimiento probado y cronometrado (runbook), no teórico.
 - − Los archivelogs y los backups ocupan disco en el portátil. La FRA se dimensiona en F8 y se purga con la política de retención.
-- Medido en F8 (2026-12-08): la imagen de Free **ya viene en ARCHIVELOG**, así que no hizo falta reiniciar. Pero no tenía FRA y los archivelogs iban a `$ORACLE_HOME/dbs/arch`, dentro del contenedor, donde se perdían al recrearlo. Se corrige con la FRA en el volumen (`/opt/oracle/oradata/fra`, 10G) y se activa Flashback Database (24 h) para el camino B del simulacro. El primer backup más su validación tarda 23 s con la base vacía.
+- Medido en F8 (2026-12-08): la imagen de Free **ya viene en ARCHIVELOG**, así que no hizo falta reiniciar. Pero no tenía FRA y los archivelogs iban a `$ORACLE_HOME/dbs/arch`, dentro del contenedor, donde se perdían al recrearlo. La FRA inicial del simulacro era de `10G`.
+- Después, el 2026-12-10, la FRA se llenó (`ORA-19809`) y la base no arrancaba. Se subió el tope a `20G` en `sql/80_continuidad.sql`; el cambio queda reflejado en `docs/runbook-recuperacion.md`, escenario 6, y en la entrada 27 de la bitácora. El primer backup más su validación tarda 23 s con la base vacía.
 - − Todo vive en el mismo portátil, así que no se cumple la regla 3-2-1. Se recoge como riesgo en el informe.
 
 ## Cómo se comprueba
@@ -57,4 +58,8 @@ Limitaciones de Oracle Free: no hay `RECOVER TABLE` ni paralelismo mayor que 1, 
 - **Camino B (Flashback PDB): RTO 0,10 min**, pero pierde todo lo posterior al punto de restauración, y la primera búsqueda tarda 0,7 s mientras se recarga el grafo. Se reserva para daños mayores que el índice.
 - **Hallazgo:** sin el índice, el buscador **no** se queda sin resultados, como suponía el contexto de este ADR. `FETCH APPROX` pasa a búsqueda exacta (182 ms con la búsqueda de F5). Además, con el ranking adaptativo de F5 la rama semántica solo se usa cuando no hay coincidencia exacta, así que perder el índice afecta a pocas consultas. Por eso el recall no se mueve. El impacto real de perder el índice es el coste de CPU con carga (F6), no la disponibilidad.
 - **CA5 se cumple:** RTO ≤ 60 min y recall igual (±1) en los dos caminos.
+- Estas cifras corresponden al simulacro F8 en `oraia-02`: `0,71 min` por
+  reconstrucción y `0,10 min` por Flashback. La aceptación final posterior de
+  F9 en `oraia-02-prueba` es una medición distinta: `3,09 min` y `0,83 min`,
+  con recall `99,75 %`.
 - **Escenario 2 (Oracle Text), `tests/texto.sh`:** perder el índice de texto **sí** tumba el buscador (ORA-30600 / DRG-10599 en cada búsqueda), pero se recrea en 0,04 min. RTO 0,06 min y RPO 0. El índice más crítico es el que más rápido se recupera.
