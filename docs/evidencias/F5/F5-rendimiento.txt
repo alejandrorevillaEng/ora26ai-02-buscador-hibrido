@@ -36,27 +36,39 @@ cada medición; no sustituye datos ausentes por estimaciones.
 
 == EVIDENCIA proyecto=02 fase=F5 rendimiento
 == Ejecución: 2027-01-02; contenedor oraia-02-prueba; puerto 1503
-== Consulta fija: `pantalon vaquro azl`, talla `M`; 5 calentamientos + 100 mediciones
+== Consulta fija: `pantalon vaquro azl`, talla `M`; 5 calentamientos + 100 búsquedas calientes + 100 búsquedas tras vaciar la caché una vez
 == Medidor: `datos/medir_f5.py`; recall: `datos/evaluar.py`; SQL desplegado desde cada commit
 
-| Paso | Commit | Warm p50 ms | Warm p95 ms | Cold p50 ms | Cold p95 ms | Lecturas lógicas/búsqueda | Recall@10 |
-|---|---|---:|---:|---:|---:|---:|---:|
-| 0 línea base | `f8eccfe` | 155,910 | 251,306 | 198,341 | 577,759 | 26.136,000 | 99,75 % |
-| 1 | `ecf06f6` | 122,386 | 277,712 | 122,102 | 677,997 | 24.733,000 | 99,75 % |
-| 2 | `a1bf7b1` | 64,420 | 165,624 | 61,675 | 378,971 | 5.300,810 | 99,75 % |
-| 3 final | `f3c70ea` | 26,880 | 82,383 | 20,711 | 39,497 | 3.529,000 | 99,75 % |
+| Paso | Commit | Cambio del paso | Warm p50 ms | Warm p95 ms | Cold p50 ms | Cold p95 ms | Lecturas lógicas/búsqueda | Recall@10 |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| 0 línea base | `f8eccfe` | Fuzzy por palabra conocida/desconocida; 200 vecinos semánticos. | 155,910 | 251,306 | 198,341 | 577,759 | 26.136,000 | 99,75 % |
+| 1 | `ecf06f6` | Fuzzy en todas las palabras y vecinos semánticos de 200 a 20. | 122,386 | 277,712 | 122,102 | 677,997 | 24.733,000 | 99,75 % |
+| 2 | `a1bf7b1` | Consulta exacta limitada a una fila y filtro de talla/stock fuera del recorrido HNSW. | 64,420 | 165,624 | 61,675 | 378,971 | 5.300,810 | 99,75 % |
+| 3 final | `f3c70ea` | Fuzzy selectivo según vocabulario, descarte de términos sin resultados y retorno léxico temprano. | 26,880 | 82,383 | 20,711 | 39,497 | 3.529,000 | 99,75 % |
 
 Cada ejecución registró `200` preguntas, `1985/1990` aciertos top-10 y `0` sin
-resultados. Los planes se conservaron en `/home/navarro/f5-paso0.txt` a
-`/home/navarro/f5-paso3.txt`; sus SQL_ID fueron `5sgu2t47xau12`, `ftt2wwubfztxq`,
+resultados. Los cuatro planes completos se conservan en `f5-paso0.txt` a
+`f5-paso3.txt`; sus SQL_ID fueron `5sgu2t47xau12`, `ftt2wwubfztxq`,
 `4xdng09tw0m2h` y `1r8tr4vr2stzt`.
 
 ### Planes relevantes
 
-- Paso 0: Oracle Text usa `IX_PRODUCTOS_TEXT`; la rama semántica hace `TABLE ACCESS FULL` sobre `PRODUCTOS_VEC` y devuelve 200 vecinos antes del filtro.
-- Paso 1: la sobrecaptura semántica baja a 20 vecinos, aunque el plan todavía muestra `VECTOR INDEX HNSW SCAN IN-FILTER`.
+- Paso 0: Oracle Text usa `IX_PRODUCTOS_TEXT`; la rama semántica hace `TABLE ACCESS FULL` sobre `PRODUCTOS_VEC` y devuelve 200 vecinos antes del filtro. Su plan hash es `2123909433`.
+- Paso 1: la sobrecaptura semántica baja a 20 vecinos, aunque el plan todavía muestra `VECTOR INDEX HNSW SCAN IN-FILTER`. Comparte el plan hash `2123909433` con el paso 0; el cambio funcional está en la construcción de la consulta fuzzy y en la cardinalidad solicitada, no en un plan físico distinto.
 - Paso 2: el plan conserva `VECTOR INDEX HNSW SCAN IN-FILTER`, con 20 vecinos y 5.264 buffers observados.
 - Paso 3: el plan muestra `VECTOR INDEX HNSW SCAN` sin `IN-FILTER`, seguido de accesos por `PK_TALLAS_STOCK` e `IX_STOCK_PRODUCTO`.
+
+El paso 1 reduce el p50 caliente de `155,910` a `122,386 ms` y las lecturas,
+pero su p95 caliente sube de `251,306` a `277,712 ms` (también sube el p95
+frío). Esta ejecución no permite atribuir la cola a una causa única: el plan
+hash es el mismo y no se hizo un muestreo repetido del p95 para separar
+variabilidad de la construcción fuzzy. El coste potencial de aplicar fuzzy a
+todas las palabras y el cambio de cardinalidad son hipótesis, no una causa
+demostrada. El paso 2 es el que elimina la mayor parte de las lecturas al sacar
+el filtro del recorrido HNSW; el paso 3 reduce aún más el coste con fuzzy
+selectivo y retorno léxico temprano. El recall se mantiene en `99,75 %` en los
+cuatro pasos, aunque la reducción a 20 vecinos no se debe generalizar fuera de
+este conjunto medido sin repetir CA1.
 
 La medición aislada de F5 no sustituye la carga concurrente de F6: el objetivo
 CA3 con 50 sesiones sigue siendo el resultado de `F6-carga-buscar.txt`.

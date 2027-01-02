@@ -493,7 +493,8 @@ Proyecto 02 · E054 · E048
 - **Herramienta:** OpenCode (GPT-5.6-Luna), 2027-01-02
 - **Prompt (literal):**
   > Continue if you have next steps, or stop and ask for clarification if you are unsure how to proceed.
-- **Código / acción recibida:** se creó `datos/medir_f5.py`; se desplegó `sql/40_busqueda.sql` desde `f8eccfe`, `ecf06f6`, `a1bf7b1` y `f3c70ea` en `oraia-02-prueba`; se ejecutaron 5 calentamientos, 100 mediciones calientes, 100 mediciones frías tras `ALTER SYSTEM FLUSH BUFFER_CACHE`, el plan real con `DBMS_XPLAN` y `datos/evaluar.py`.
+- **Aclaración del prompt:** el texto anterior fue escrito por el usuario; no es un mensaje automático generado por OpenCode.
+- **Código / acción recibida:** se creó `datos/medir_f5.py`; se desplegó `sql/40_busqueda.sql` desde `f8eccfe`, `ecf06f6`, `a1bf7b1` y `f3c70ea` en `oraia-02-prueba`; se ejecutaron 5 calentamientos, 100 búsquedas calientes y 100 búsquedas tras vaciar la caché una vez, además del plan real con `DBMS_XPLAN` y `datos/evaluar.py`.
 - **Dónde se usó:** F5, rama `f5-antes-despues`, evidencia de rendimiento y ADR-003.
 - **Propósito:** comparar antes/después sin inventar cifras y comprobar que la reducción de latencia no degrada la calidad.
 - **Qué hace:** registra p50/p95 caliente y frío, lecturas lógicas, SQL_ID/plan, recall@10 y pasos de réplica en `docs/evidencias/F5/F5-rendimiento.txt`. El paso final queda en `82,383 ms` p95 caliente, `3.529` lecturas lógicas por búsqueda y `99,75 %` de recall@10.
