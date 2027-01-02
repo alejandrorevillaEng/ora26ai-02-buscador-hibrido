@@ -475,7 +475,19 @@ Proyecto 02 · E054 · E048
 - **Qué hace:** el diagrama resume los pasos de una búsqueda. La plantilla solo cambia el aspecto del informe.
 - **Evidencia de ejecución:** `docs/informe/informe.pdf`.
 
-## Entrada 36 · F5 · comparación controlada antes/después
+## Entrada 36 · Común · README, dependencias y pruebas de aceptación
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.6), 2027-01-02
+- **Prompt (literal):**
+  > ya esta fusionado ahora que
+- **Código / acción recibida:** cambios en `README.md`, `docs/arquitectura.md`, `docs/video.md`, `tests/ca1.sh`, `tests/ca2.sh` y `tests/ca6.sh`; `requirements.txt` nuevo; backup RMAN validado en `oraia-02`.
+- **Dónde se usó:** F3, F8 y parte común.
+- **Propósito:** que el proyecto se pueda instalar siguiendo el README y que las pruebas funcionen sin ajustes.
+- **Qué hace:** ahora las pruebas leen la configuración y usan el Python de su entorno. Además, `requirements.txt` lista las librerías con su versión exacta y el README da los pasos en orden para configurar, instalar, etc. El backup hace una copia nueva, leída entera para comprobar que se podría restaurar.
+- **Evidencia de ejecución:** CA1 99,75 %, CA2 0 %, CA6 +44,76; backup y validación en 124 s.
+
+## Entrada 37 · F5 · comparación controlada antes/después
 
 - **Alumno:** E048
 - **Herramienta:** OpenCode (GPT-5.6-Luna), 2027-01-02
@@ -487,7 +499,7 @@ Proyecto 02 · E054 · E048
 - **Qué hace:** registra p50/p95 caliente y frío, lecturas lógicas, SQL_ID/plan, recall@10 y pasos de réplica en `docs/evidencias/F5/F5-rendimiento.txt`. El paso final queda en `82,383 ms` p95 caliente, `3.529` lecturas lógicas por búsqueda y `99,75 %` de recall@10.
 - **Evidencia de ejecución:** `docs/evidencias/F5/F5-rendimiento.txt`, `datos/medir_f5.py` y resultados temporales `/home/navarro/f5-paso0.txt` a `/home/navarro/f5-paso3.txt`.
 
-## Entrada 37 · F9 · revisión del PR de entrega y decisión E09
+## Entrada 38 · F9 · revisión del PR de entrega y decisión E09
 
 - **Alumno:** E048
 - **Herramienta:** OpenCode (GPT-5.6-Luna), 2027-01-02

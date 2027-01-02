@@ -1,0 +1,8 @@
+# Dependencias de Python de datos/ y scripts/ (Python 3.12). Versiones con las que se hicieron las medidas.
+# Uso: python3 -m venv ~/.venv-abd && ~/.venv-abd/bin/pip install -r requirements.txt
+--extra-index-url https://download.pytorch.org/whl/cpu
+oracledb==26.2.0
+sentence-transformers==6.3.0
+transformers==5.27.0
+torch==2.15.0+cpu
+numpy==2.5.5
