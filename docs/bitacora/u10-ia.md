@@ -547,3 +547,27 @@ Proyecto 02 · E054 · E048
 - **Propósito:** registrar búsquedas reales de la aplicación sin contaminar las pruebas de carga que llaman directamente a `buscar()`.
 - **Qué hace:** con `brisa_app` y `cliente_id=1` se probó `camiseta` talla `M` y `camiseta` talla inexistente `XXL`; la vista agregada devuelve `veces=2` y `veces_sin_resultados=1`.
 - **Evidencia de ejecución:** `docs/evidencias/F4/F4-rf4.txt`; no contiene contraseñas.
+
+## Entrada 42 · D.2 y F3 · cierre del informe y del ADR-001
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.6), 2027-01-02
+- **Prompt (literal):**
+  > ya le he mandado eso a navarro continuamos
+- **Código / acción recibida:** cambios en `docs/informe/informe.md`, `docs/informe/informe.pdf`, `docs/adr/ADR-001-organizacion-fisica.md` y la fila RF4 de `docs/matriz.md`.
+- **Dónde se usó:** informe, F3 y matriz.
+- **Propósito:** poner al día el informe con los resultados de F4, F5 y RF4, y corregir en el ADR-001 dónde están los índices.
+- **Qué hace:** el informe compara buscar por palabras, por significado y con las dos, y explica los cinco fallos. El ADR-001 aclara que el índice de texto y la parte en disco del índice vectorial están en `BRISA_DATOS`.
+- **Evidencia de ejecución:** `F4-variantes.txt`, `F4-rf4.txt`, `F5-antes-despues.txt` y consulta a `DBA_SEGMENTS` en `oraia-02`.
+
+## Entrada 43 · Corrección de filas (B) de la matriz
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2027-01-02
+- **Prompt (literal):**
+  > Corrige tus filas de docs/matriz.md, las marcadas con (B), en una rama nueva sacada de main actualizado y con tus palabras: Recall: no es «top-50 de cada lado». Son hasta 200 candidatos léxicos y 20 semánticos; tras filtrar quedan 50 como máximo por rama. RF2: los sinónimos los resuelve la tabla SINONIMOS, no los embeddings. RF3: talla y stock se filtran antes de RRF, no después. CA1, CA2 y CA6: la evidencia es F4-variantes.txt. Rendimiento: añade F5-antes-despues.txt. La fila RF4 no la toques, que la cambio yo.
+- **Código / acción recibida:** se corrigieron las filas (B) de `docs/matriz.md` para reflejar los candidatos, `SINONIMOS`, el filtrado previo a RRF y las evidencias de F4/F5; después se fusionó `origin/main` conservando RF2/RF3 propias y la fila RF4 de E054.
+- **Dónde se usó:** matriz de trazabilidad, requisitos funcionales y criterios de aceptación.
+- **Propósito:** corregir las decisiones técnicas y referencias de evidencia sin sobrescribir la fila RF4 de E054.
+- **Qué hace:** deja RF2 y RF3 con la explicación corregida, enlaza CA1, CA2 y CA6 con `F4-variantes.txt`, enlaza el rendimiento con `F5-antes-despues.txt` y mantiene RF4 con `F4-rf4.txt`.
+- **Evidencia de ejecución:** `docs/matriz.md`, sin marcas de conflicto ni filas repetidas.
