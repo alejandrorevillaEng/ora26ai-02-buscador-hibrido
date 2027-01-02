@@ -523,3 +523,15 @@ Proyecto 02 · E054 · E048
 - **Propósito:** separar el aporte de Oracle Text, HNSW y RRF y comprobar la equivalencia de la híbrida con CA1.
 - **Qué hace:** compara `1985/1990` en la híbrida (`99,75 %`), lista los cinco productos beige devueltos para la errata de pantalón azul y documenta que la rama léxica obtiene hasta 200 candidatos y la semántica hasta 20.
 - **Evidencia de ejecución:** `docs/evidencias/F4/F4-variantes.txt`; no se modifica `docs/evidencias/F4/F4-ia.txt`.
+
+## Entrada 40 · F4 · corrección de variante semántica y origen de fallos
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2027-01-02
+- **Prompt (literal):**
+  > La causa de los cinco fallos es semántica, no fuzzy. La variante semántica no usa HNSW: quita `producto_id` del `ORDER BY` interno y vuelve a medir. Añade el origen de cada resultado y explica también la diferencia de sinónimos.
+- **Código / acción recibida:** se quitó `producto_id` del `ORDER BY` interno de la variante semántica en `datos/evaluar_variantes.py`; se repitió la comparación; se añadió el origen de cada fallo y se confirmó el plan `VECTOR INDEX HNSW SCAN` con `IX_PRODUCTOS_HNSW` válido.
+- **Dónde se usó:** F4, comparación de variantes y revisión del PR #33.
+- **Propósito:** medir la variante semántica con HNSW real y atribuir correctamente los cinco falsos positivos de la híbrida.
+- **Qué hace:** mantiene `99,75 %` híbrido y muestra que los cinco productos beige tienen origen `semantico`; `azl` encuentra azul, `vaquro` se descarta y RRF incorpora vecinos semánticos beige.
+- **Evidencia de ejecución:** `docs/evidencias/F4/F4-variantes.txt`, con control de `IX_PRODUCTOS_HNSW` en estado `VALID` y `80000` embeddings.

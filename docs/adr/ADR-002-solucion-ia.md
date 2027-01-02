@@ -19,12 +19,12 @@ El catálogo contiene 80.000 productos y el buscador debe resolver coincidencias
 - El texto del producto será `nombre || ' ' || descripcion`.
 - Se usará `paraphrase-multilingual-MiniLM-L12-v2`, con salida de 384 dimensiones y tipo `FLOAT32`, compatible con `PRODUCTOS_VEC (VECTOR(384, FLOAT32))`.
 - La pregunta se vectorizará con el mismo modelo.
-- La búsqueda léxica usará Oracle Text `CONTEXT` y `fuzzy`, con hasta 200 candidatos léxicos; la rama semántica usará HNSW con hasta 20 candidatos semánticos antes de la fusión.
+- La búsqueda léxica usa Oracle Text `CONTEXT` y fuzzy selectivo: solo aplica fuzzy a palabras que no están en el vocabulario. Obtiene hasta 200 candidatos antes de filtros y conserva como máximo 50 por rama; la rama semántica usa HNSW con hasta 20 vecinos.
 - La fusión se hará en Oracle con Reciprocal Rank Fusion equilibrado:
   `SUM(1 / (60 + puesto))`.
 - La columna de origen indicará `lexico`, `semantico` o `ambos` según la pertenencia de cada producto a las listas.
-- La fusión será adaptativa: si la consulta exacta (incluida la expansión de `SINONIMOS`) devuelve candidatos, se prioriza la rama léxica para evitar que vecinos semánticos que no cumplen los atributos desplacen resultados válidos; si no devuelve candidatos, se usa fuzzy más semántica con RRF.
-- Los filtros de talla y `stock > 0` se aplicarán en la misma consulta, después de la fusión en el caso normal. Si un filtro es muy selectivo, se usará sobrecaptura y se evaluará la alternativa de filtrar antes de la rama vectorial.
+- La fusión es adaptativa: si se reconocen todas las palabras y la consulta léxica devuelve resultados, se devuelve la rama léxica directamente; la expansión de `SINONIMOS` se aplica solo en esta solución híbrida. Si faltan palabras o no hay resultados léxicos, se usa fuzzy selectivo y RRF con la rama semántica.
+- Los filtros de talla y `stock > 0` se aplican antes de la fusión en ambas ramas. La consulta léxica obtiene hasta 200 candidatos para conservar hasta 50 tras el filtro; la semántica obtiene hasta 20 vecinos HNSW y también filtra antes de fusionar.
 - Se devolverán los 10 primeros resultados y se registrará si la búsqueda quedó sin resultados.
 - Para CA1, un producto relevante es el que cumple la regla de `datos/generar.py`: categoría, color y ocasión de la pregunta, y `stock > 0` para la talla solicitada. Los 20 IDs del CSV son una muestra, no el universo relevante. Se medirá `recall@10` como la suma de relevantes recuperados en el top-10 dividida entre la suma de `min(10, total de relevantes)`; las trampas sin relevantes no cuentan en CA1.
 - La calidad se validará también con consultas nuevas no usadas para ajustar el ranking; las 200 preguntas de F2 son una medida reproducible del caso, no una prueba independiente de generalización.
@@ -67,12 +67,18 @@ aporta objetivos.
 | Híbrida | 99,75 % (`1985/1990`) | 100,00 % | 98,78 % | 100,00 % | 0,00 % |
 
 La híbrida coincide con CA1: `1985/1990 = 99,75 %`. Sus cinco fallos son
-productos `7146`, `7594`, `72426`, `3306` y `6378`, todos devueltos en la
-consulta errata `pantalon vaquro azl` con talla `M`. Los cinco son pantalones
-beige, no azules; la rama fuzzy recuperó la categoría correcta pero admitió
-falsos positivos de color, que desplazaron cinco pantalones azules relevantes.
-La evidencia lista la descripción y el top-10 devuelto para cada uno.
+productos `7146`, `7594`, `72426`, `3306` y `6378`, todos devueltos por la
+rama `semantico` en la consulta errata `pantalon vaquro azl` con talla `M`.
+Oracle Text reconoce `azl` como azul, pero descarta `vaquro` por no encontrarlo;
+RRF incorpora los vecinos HNSW beige y cinco falsos positivos de color
+desplazan candidatos léxicos azules. La evidencia lista el origen, la
+descripción y el top-10 devuelto para cada uno.
 
-La comparación refleja el código desplegado: la rama léxica obtiene hasta 200
-candidatos con Oracle Text y la rama semántica obtiene hasta 20 vecinos HNSW;
-después se aplican los filtros de talla y stock y la híbrida fusiona con RRF.
+La comparación refleja el código desplegado, con una salvedad explícita: la
+variante léxica es la línea base de CA6, fuzzy en todas las palabras, sin
+`SINONIMOS` y sin el límite de 200 candidatos del paquete. En la híbrida, la
+tabla `SINONIMOS` explica la mejora en sinónimos (`9,27 %` léxica,
+`6,59 %` semántica y `100,00 %` híbrida), no los embeddings. La rama híbrida
+aplica fuzzy solo a palabras desconocidas, devuelve léxica directamente si hay
+resultados reconocidos y, en otro caso, filtra hasta 50 candidatos léxicos y
+20 vecinos HNSW antes de fusionar con RRF.

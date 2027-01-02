@@ -42,7 +42,7 @@ def semantica(cursor, vector: array.array, talla: str | None) -> list[int]:
                 SELECT v.producto_id,
                        VECTOR_DISTANCE(v.embedding, :embedding, COSINE) AS distancia
                   FROM BRISA_OWNER.productos_vec v
-                 ORDER BY distancia, v.producto_id
+                 ORDER BY distancia
                  FETCH APPROX FIRST 20 ROWS ONLY
           ) vecinos
          WHERE :talla IS NULL OR EXISTS (
@@ -91,14 +91,15 @@ def main() -> None:
     try:
         cursor = conexion.cursor()
         resultados: dict[str, list[list[int]]] = {"lexica": [], "semantica": [], "hibrida": []}
+        origenes_hibrida: list[dict[int, str]] = []
         for fila, vector in zip(filas, vectores):
             talla = fila["talla"] or None
             embedding = array.array("f", vector.tolist())
             resultados["lexica"].append(lexica(cursor, fila["consulta"], talla))
             resultados["semantica"].append(semantica(cursor, embedding, talla))
-            resultados["hibrida"].append(
-                [int(row["producto_id"]) for row in buscar(conexion, fila["consulta"], talla, embedding)]
-            )
+            hibridos = buscar(conexion, fila["consulta"], talla, embedding)
+            resultados["hibrida"].append([int(row["producto_id"]) for row in hibridos])
+            origenes_hibrida.append({int(row["producto_id"]): str(row["origen"]) for row in hibridos})
 
         print("## RESUMEN VARIANTES")
         for variante, listas in resultados.items():
@@ -127,7 +128,7 @@ def main() -> None:
 
         print("## FALLOS HIBRIDA")
         fallos = 0
-        for fila, ids in zip(filas, resultados["hibrida"]):
+        for fila, ids, origenes in zip(filas, resultados["hibrida"], origenes_hibrida):
             if fila["tipo"] == "trampa":
                 continue
             relevantes = regla_relevancia(fila)
@@ -143,7 +144,10 @@ def main() -> None:
             print(f"productos_no_relevantes={incorrectos}")
             print(f"top10_hibrida={ids[:10]}")
             for producto_id in incorrectos:
-                print(f"fallo={producto_id} detalle={info.get(producto_id, ('?', '?', '?', '?'))}")
+                print(
+                    f"fallo={producto_id} origen={origenes.get(producto_id, '?')} "
+                    f"detalle={info.get(producto_id, ('?', '?', '?', '?'))}"
+                )
         print(f"fallos_hibrida_productos={fallos}")
     finally:
         conexion.close()

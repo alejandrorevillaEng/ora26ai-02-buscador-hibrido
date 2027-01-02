@@ -1,5 +1,5 @@
-== EVIDENCIA proyecto=02 alumno=E048 hora=2027-01-02T15:54:59Z origen=F4-variantes
-== EVIDENCIA contenedor=923a97da495e pdb=IAPDB dbid=194732901 arranque=2027-01-02T14:50:18 scn=9393482
+== EVIDENCIA proyecto=02 alumno=E048 hora=2027-01-02T16:43:01Z origen=F4-variantes
+== EVIDENCIA contenedor=923a97da495e pdb=IAPDB dbid=194732901 arranque=2027-01-02T14:50:18 scn=9403121
 ## RESUMEN VARIANTES
 lexica_aciertos_top10=1618 objetivos_top10=1990
 lexica_recall_total=81.31
@@ -29,18 +29,34 @@ hibrida_sin_resultados=0 porcentaje=0.00
 pregunta_id=2 tipo=errata consulta='pantalon vaquro azl' talla=M
 productos_no_relevantes=[7146, 7594, 72426, 3306, 6378]
 top10_hibrida=[10, 7146, 74, 7594, 138, 72426, 202, 3306, 266, 6378]
-fallo=7146 detalle=('Pantalon beige Brisa 07146', 'Prenda pantalon de color beige, de viscosa, estilo elegante, para fiesta y colección Moda Brisa.', 'pantalon', 'beige')
-fallo=7594 detalle=('Pantalon beige Brisa 07594', 'Prenda pantalon de color beige, de cuero, estilo bohemio, para fiesta y colección Moda Brisa.', 'pantalon', 'beige')
-fallo=72426 detalle=('Pantalon beige Brisa 72426', 'Prenda pantalon de color beige, de denim, estilo elegante, para fiesta y colección Moda Brisa.', 'pantalon', 'beige')
-fallo=3306 detalle=('Pantalon beige Brisa 03306', 'Prenda pantalon de color beige, de denim, estilo bohemio, para diario y colección Moda Brisa.', 'pantalon', 'beige')
-fallo=6378 detalle=('Pantalon beige Brisa 06378', 'Prenda pantalon de color beige, de denim, estilo deportivo, para fiesta y colección Moda Brisa.', 'pantalon', 'beige')
+fallo=7146 origen=semantico detalle=('Pantalon beige Brisa 07146', 'Prenda pantalon de color beige, de viscosa, estilo elegante, para fiesta y colección Moda Brisa.', 'pantalon', 'beige')
+fallo=7594 origen=semantico detalle=('Pantalon beige Brisa 07594', 'Prenda pantalon de color beige, de cuero, estilo bohemio, para fiesta y colección Moda Brisa.', 'pantalon', 'beige')
+fallo=72426 origen=semantico detalle=('Pantalon beige Brisa 72426', 'Prenda pantalon de color beige, de denim, estilo elegante, para fiesta y colección Moda Brisa.', 'pantalon', 'beige')
+fallo=3306 origen=semantico detalle=('Pantalon beige Brisa 03306', 'Prenda pantalon de color beige, de denim, estilo bohemio, para diario y colección Moda Brisa.', 'pantalon', 'beige')
+fallo=6378 origen=semantico detalle=('Pantalon beige Brisa 06378', 'Prenda pantalon de color beige, de denim, estilo deportivo, para fiesta y colección Moda Brisa.', 'pantalon', 'beige')
 fallos_hibrida_productos=5
 
-## Interpretación de los fallos
+## Interpretación de los fallos y origen
 
-Los cinco productos no relevantes pertenecen a la consulta errata
-`pantalon vaquro azl` con talla `M`, pero todos son pantalones `beige` y no
-`azul`. La rama fuzzy recuperó correctamente la categoría, aunque admitió
-falsos positivos del color y desplazó cinco productos azules relevantes del
-top-10. No hay fallo de talla en estos cinco productos; el atributo que falla
-es el color.
+Los cinco productos no relevantes tienen `origen=semantico`; los productos
+azules que sí aparecen en el top-10 tienen `origen=lexico`. En la consulta
+`pantalon vaquro azl`, Oracle Text reconoce `azl` como azul, pero `vaquro` no
+encuentra coincidencias y se descarta. Por eso se activa RRF con la rama
+semántica. Sus vecinos HNSW con talla `M` más cercanos incluyen esos cinco
+productos beige; al fusionar con peso RRF igual, desplazan cinco candidatos
+léxicos azules. El fallo es semántico y de color, no de la rama fuzzy.
+
+## Variante semántica
+
+La consulta semántica de esta comparación ordena internamente solo por
+`VECTOR_DISTANCE` y usa `FETCH APPROX FIRST 20 ROWS ONLY`, igual que el
+paquete. El plan de control de `sql/evidencia_f4.sql` confirma
+`VECTOR INDEX HNSW SCAN IN-FILTER` sobre `IX_PRODUCTOS_HNSW`; el índice está
+`VALID` y hay `80000` embeddings.
+
+La variante léxica es la línea base de CA6: fuzzy sobre todas las palabras,
+sin expansión de `SINONIMOS` y sin el límite léxico de 200 candidatos del
+paquete híbrido. Por eso la mejora de sinónimos no procede de los embeddings:
+la léxica obtiene `9,27 %`, la semántica `6,59 %` y la híbrida `100,00 %`
+porque solo la híbrida aplica la tabla `SINONIMOS` antes de decidir entre
+retorno léxico directo y RRF.
