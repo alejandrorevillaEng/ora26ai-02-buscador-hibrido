@@ -1,21 +1,32 @@
-== EVIDENCIA proyecto=02 alumno=E054 hora=2026-12-11T16:56:03Z origen=F6-carga-buscar
-== EVIDENCIA contenedor=ab26adbcf750 pdb=IAPDB dbid=177146872 arranque=2026-12-11T09:26:17 scn=7680949
+== EVIDENCIA proyecto=02 alumno=E054 hora=2027-01-02T08:58:53Z origen=F6-carga-buscar
+== EVIDENCIA contenedor=ab26adbcf750 pdb=IAPDB dbid=177146872 arranque=2027-01-02T08:56:08 scn=10155963
+== 1. Barrido de clientes con pool de 4 conexiones
 Could not reach the Hub (Cannot reach https://huggingface.co/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2: offline mode is enabled. To disable it, please unset the `HF_HUB_OFFLINE` environment variable.). Using cached commit hash for 'sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2'.
-Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights:  56%|█████▋    | 112/199 [00:00<00:00, 1119.90it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 1737.80it/s]
-Embedding de la consulta (cliente Python, 1 sesión, 200 preguntas): p50 15.4 ms, p95 21.6 ms. Productos que devuelven las búsquedas: 855
+Embedding de la consulta (cliente Python, 1 sesión, 200 preguntas): p50 12.6 ms, p95 19.1 ms. Productos que devuelven las búsquedas: 855
 Modo buscar; pool de 4 conexiones; 30 s por nivel; conflicto con el catálogo: no
 sesiones búsquedas   p50 ms   p95 ms   máx ms  búsq/s bloq. fila errores  espera principal
-      50      5050    219.2    723.3   1703.1   168.3          0       0  resmgr:cpu quantum
-723.3
+       1      2666      7.0     15.7    710.3    88.9          0       0  CPU
+      10      7384     27.3     58.5   1417.8   246.1          0       0  resmgr:cpu quantum
+      25      5772     86.3    456.6   1659.9   192.4          0       0  resmgr:cpu quantum
+      50      5678    197.8    645.1   2020.3   189.3          0       0  resmgr:cpu quantum
+      75      6706    302.5    674.7   1229.7   223.5          0       0  resmgr:cpu quantum
+674.7
+== 2. tests/ca3.sh
 Could not reach the Hub (Cannot reach https://huggingface.co/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2: offline mode is enabled. To disable it, please unset the `HF_HUB_OFFLINE` environment variable.). Using cached commit hash for 'sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2'.
-Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 2308.92it/s]
-Embedding de la consulta (cliente Python, 1 sesión, 200 preguntas): p50 22.9 ms, p95 114.1 ms. Productos que devuelven las búsquedas: 855
+Embedding de la consulta (cliente Python, 1 sesión, 200 preguntas): p50 12.7 ms, p95 20.5 ms. Productos que devuelven las búsquedas: 855
+Modo buscar; pool de 4 conexiones; 30 s por nivel; conflicto con el catálogo: no
+sesiones búsquedas   p50 ms   p95 ms   máx ms  búsq/s bloq. fila errores  espera principal
+      50      6445    187.3    599.3   1387.3   214.8          0       0  resmgr:cpu quantum
+599.3
+== 3. tests/ca4.sh
+Could not reach the Hub (Cannot reach https://huggingface.co/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2: offline mode is enabled. To disable it, please unset the `HF_HUB_OFFLINE` environment variable.). Using cached commit hash for 'sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2'.
+Embedding de la consulta (cliente Python, 1 sesión, 200 preguntas): p50 12.6 ms, p95 20.2 ms. Productos que devuelven las búsquedas: 855
 Modo buscar; una conexión por cliente; 30 s por nivel; conflicto con el catálogo: sí
 sesiones búsquedas   p50 ms   p95 ms   máx ms  búsq/s bloq. fila errores  espera principal
-      50      3000     22.3    228.7   2068.8   100.0          0       0  resmgr:cpu quantum
+      50      5391     15.4     58.6   1163.8   179.7          0       0  resmgr:cpu quantum
   Duración real del nivel: 30 s (se espera a que el catálogo acabe)
-  Catálogo: 10 lotes de 200 en 4.3 s, 1000 productos dejados sin stock ; esperas del catálogo por bloqueo (máx. a la vez): 0
+  Catálogo: 10 lotes de 200 en 2.7 s, 1000 productos dejados sin stock ; esperas del catálogo por bloqueo (máx. a la vez): 0
   Undo generado: 0.99 MB; ORA-01555 (snapshot too old) nuevos: 0
-  CA4: 1797 búsquedas con talla comprobadas AS OF SCN; productos sin stock devueltos: 0
+  CA4: 3291 búsquedas con talla comprobadas AS OF SCN; productos sin stock devueltos: 0
   Catálogo restaurado a sus valores originales
 0
