@@ -1,0 +1,50 @@
+== EVIDENCIA proyecto=02 alumno=E048 hora=2027-01-02T11:38:47Z origen=F5-antes-despues
+== EVIDENCIA contenedor=923a97da495e pdb=IAPDB dbid=194732901 arranque=2027-01-02T10:43:56 scn=8274296
+query='pantalon vaquro azl' talla=M
+warm_p50_ms=155.910
+warm_p95_ms=251.306
+warm_logical_reads_total=2613600
+warm_logical_reads_per_search=26136.000
+cold_p50_ms=198.341
+cold_p95_ms=577.759
+cold_logical_reads_total=2613566
+cold_logical_reads_per_search=26135.660
+PLAN sql_id=5sgu2t47xau12 child_number=3
+SQL_ID  5sgu2t47xau12, child number 3
+Plan hash value: 2123909433
+query='pantalon vaquro azl' talla=M
+warm_p50_ms=122.386
+warm_p95_ms=277.712
+warm_logical_reads_total=2473300
+warm_logical_reads_per_search=24733.000
+cold_p50_ms=122.102
+cold_p95_ms=677.997
+cold_logical_reads_total=2473278
+cold_logical_reads_per_search=24732.780
+PLAN sql_id=ftt2wwubfztxq child_number=1
+SQL_ID  ftt2wwubfztxq, child number 1
+Plan hash value: 2123909433
+query='pantalon vaquro azl' talla=M
+warm_p50_ms=64.420
+warm_p95_ms=165.624
+warm_logical_reads_total=530081
+warm_logical_reads_per_search=5300.810
+cold_p50_ms=61.675
+cold_p95_ms=378.971
+cold_logical_reads_total=529978
+cold_logical_reads_per_search=5299.780
+PLAN sql_id=4xdng09tw0m2h child_number=1
+SQL_ID  4xdng09tw0m2h, child number 1
+Plan hash value: 1086676467
+query='pantalon vaquro azl' talla=M
+warm_p50_ms=26.880
+warm_p95_ms=82.383
+warm_logical_reads_total=352900
+warm_logical_reads_per_search=3529.000
+cold_p50_ms=20.711
+cold_p95_ms=39.497
+cold_logical_reads_total=352878
+cold_logical_reads_per_search=3528.780
+PLAN sql_id=1r8tr4vr2stzt child_number=0
+SQL_ID  1r8tr4vr2stzt, child number 0
+Plan hash value: 3014054215

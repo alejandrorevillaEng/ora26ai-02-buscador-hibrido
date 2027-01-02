@@ -1,0 +1,97 @@
+PLAN sql_id=ftt2wwubfztxq child_number=1
+SQL_ID  ftt2wwubfztxq, child number 1
+-------------------------------------
+WITH CANDIDATOS_LEXICOS AS ( SELECT PRODUCTO_ID, ROW_NUMBER() OVER 
+(ORDER BY PUNTUACION DESC, PRODUCTO_ID) AS PUESTO FROM ( SELECT 
+P.PRODUCTO_ID, SCORE(1) AS PUNTUACION FROM PRODUCTOS P WHERE CONTAINS( 
+P.TEXTO_BUSQUEDA, :B1 , 1 ) > 0 ORDER BY SCORE(1) DESC, P.PRODUCTO_ID 
+FETCH FIRST 200 ROWS ONLY ) LEX WHERE ( :B2 IS NULL OR EXISTS ( SELECT 
+1 FROM TALLAS_STOCK S WHERE S.PRODUCTO_ID = LEX.PRODUCTO_ID AND S.TALLA 
+= :B2 AND S.STOCK > 0 ) ) AND ( :B2 IS NOT NULL OR EXISTS ( SELECT 1 
+FROM TALLAS_STOCK S WHERE S.PRODUCTO_ID = LEX.PRODUCTO_ID AND S.STOCK > 
+0 ) ) ORDER BY PUNTUACION DESC, PRODUCTO_ID FETCH FIRST 50 ROWS ONLY ), 
+VECINOS_SEMANTICOS AS ( SELECT /*+ MATERIALIZE */ V.PRODUCTO_ID, 
+VECTOR_DISTANCE(V.EMBEDDING, :B4 , COSINE) AS DISTANCIA FROM 
+PRODUCTOS_VEC V WHERE :B3 = 0 AND V.EMBEDDING IS NOT NULL ORDER BY 
+DISTANCIA, V.PRODUCTO_ID FETCH APPROX FIRST 20 ROWS ONLY ), 
+CANDIDATOS_SEMANTICOS AS ( SELECT PRODUCTO_ID, ROW_NUMBER() OVER (ORDER 
+BY DISTANCIA, PRODUCTO_ID) AS PUESTO FROM VECIN
+ 
+Plan hash value: 2123909433
+ 
+--------------------------------------------------------------------------------------------------------------
+| Id  | Operation                                    | Name              | E-Rows |  OMem |  1Mem | Used-Mem |
+--------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT                             |                   |        |       |       |          |
+|*  1 |  COUNT STOPKEY                               |                   |        |       |       |          |
+|   2 |   VIEW                                       |                   |     70 |       |       |          |
+|*  3 |    SORT ORDER BY STOPKEY                     |                   |     70 |  4096 |  4096 | 4096  (0)|
+|   4 |     NESTED LOOPS                             |                   |     70 |       |       |          |
+|   5 |      NESTED LOOPS                            |                   |     70 |       |       |          |
+|   6 |       VIEW                                   |                   |     70 |       |       |          |
+|   7 |        HASH GROUP BY                         |                   |     70 |  1063K|  1063K|          |
+|   8 |         VIEW                                 |                   |     70 |       |       |          |
+|   9 |          UNION-ALL                           |                   |    100 |       |       |          |
+|  10 |           VIEW                               |                   |     50 |       |       |          |
+|* 11 |            VIEW                              |                   |     50 |       |       |          |
+|* 12 |             WINDOW SORT PUSHED RANK          |                   |    200 |  4096 |  4096 | 4096  (0)|
+|* 13 |              FILTER                          |                   |        |       |       |          |
+|  14 |               VIEW                           |                   |    200 |       |       |          |
+|* 15 |                COUNT STOPKEY                 |                   |        |       |       |          |
+|  16 |                 VIEW                         |                   |  18750 |       |       |          |
+|* 17 |                  SORT ORDER BY STOPKEY       |                   |  18750 | 18432 | 18432 |16384  (0)|
+|  18 |                   TABLE ACCESS BY INDEX ROWID| PRODUCTOS         |  18750 |       |       |          |
+|* 19 |                    DOMAIN INDEX              | IX_PRODUCTOS_TEXT |        |       |       |          |
+|* 20 |               TABLE ACCESS BY INDEX ROWID    | TALLAS_STOCK      |      1 |       |       |          |
+|* 21 |                INDEX UNIQUE SCAN             | PK_TALLAS_STOCK   |      1 |       |       |          |
+|* 22 |               INDEX RANGE SCAN               | IX_STOCK_PRODUCTO |      1 |       |       |          |
+|  23 |           VIEW                               |                   |     20 |       |       |          |
+|* 24 |            VIEW                              |                   |     20 |       |       |          |
+|* 25 |             WINDOW SORT PUSHED RANK          |                   |     20 |  2048 |  2048 | 2048  (0)|
+|* 26 |              FILTER                          |                   |        |       |       |          |
+|  27 |               VIEW                           |                   |     20 |       |       |          |
+|* 28 |                COUNT STOPKEY                 |                   |        |       |       |          |
+|  29 |                 VIEW                         |                   |  80000 |       |       |          |
+|* 30 |                  SORT ORDER BY STOPKEY       |                   |  80000 |  2048 |  2048 | 2048  (0)|
+|* 31 |                   FILTER                     |                   |        |       |       |          |
+|* 32 |                    TABLE ACCESS FULL         | PRODUCTOS_VEC     |  80000 |       |       |          |
+|* 33 |               TABLE ACCESS BY INDEX ROWID    | TALLAS_STOCK      |      1 |       |       |          |
+|* 34 |                INDEX UNIQUE SCAN             | PK_TALLAS_STOCK   |      1 |       |       |          |
+|* 35 |               INDEX RANGE SCAN               | IX_STOCK_PRODUCTO |      1 |       |       |          |
+|* 36 |       INDEX UNIQUE SCAN                      | PK_PRODUCTOS      |      1 |       |       |          |
+|  37 |      TABLE ACCESS BY INDEX ROWID             | PRODUCTOS         |      1 |       |       |          |
+--------------------------------------------------------------------------------------------------------------
+ 
+Predicate Information (identified by operation id):
+---------------------------------------------------
+ 
+   1 - filter(ROWNUM<=10)
+   3 - filter(ROWNUM<=10)
+  11 - filter("from$_subquery$_006"."rowlimit_$$_rownumber"<=50)
+  12 - filter(ROW_NUMBER() OVER ( ORDER BY "PUNTUACION" DESC ,"PRODUCTO_ID")<=50)
+  13 - filter(((:B2 IS NULL OR  IS NOT NULL) AND (:B2 IS NOT NULL OR  IS NOT NULL)))
+  15 - filter(ROWNUM<=200)
+  17 - filter(ROWNUM<=200)
+  19 - access("CTXSYS"."CONTAINS"("P"."TEXTO_BUSQUEDA",:B1,1)>0)
+  20 - filter("S"."STOCK">0)
+  21 - access("S"."PRODUCTO_ID"=:B1 AND "S"."TALLA"=:B2)
+  22 - access("S"."PRODUCTO_ID"=:B1 AND "S"."STOCK">0)
+  24 - filter("from$_subquery$_012"."rowlimit_$$_rownumber"<=50)
+  25 - filter(ROW_NUMBER() OVER ( ORDER BY "DISTANCIA","PRODUCTO_ID")<=50)
+  26 - filter(((:B2 IS NULL OR  IS NOT NULL) AND (:B2 IS NOT NULL OR  IS NOT NULL)))
+  28 - filter(ROWNUM<=20)
+  30 - filter(ROWNUM<=20)
+  31 - filter(:B3=0)
+  32 - filter("V"."EMBEDDING" /*+ LOB_BY_VALUE */  /*+ LOB_INLINE */  IS NOT NULL)
+  33 - filter("S"."STOCK">0)
+  34 - access("S"."PRODUCTO_ID"=:B1 AND "S"."TALLA"=:B2)
+  35 - access("S"."PRODUCTO_ID"=:B1 AND "S"."STOCK">0)
+  36 - access("P"."PRODUCTO_ID"="R"."PRODUCTO_ID")
+ 
+Note
+-----
+   - statistics feedback used for this statement
+   - Warning: basic plan statistics not available. These are only collected when:
+       * hint 'gather_plan_statistics' is used for the statement or
+       * parameter 'statistics_level' is set to 'ALL', at session or system level
+ 
