@@ -8,13 +8,16 @@
 - Se pueden grabar los bloques por separado y unirlos con un editor.
 - El vídeo debe mostrar despliegue, verificación, seguridad, concurrencia,
   recuperación y aceptación.
-- Debe explicar honestamente que CA3 no cumple: `3327,9 ms` en
-  `oraia-02-prueba`, frente al objetivo `<200 ms`.
+- Debe explicar honestamente que CA3 no cumple el objetivo `<200 ms`:
+  `599,3 ms` en `oraia-02` (F6) y `3.327,9 ms` en la instalación limpia de
+  `oraia-02-prueba` (F9).
 
 ## Enlace
 
 PENDIENTE: sustituir esta línea por el enlace final de YouTube u OneDrive tras
 la edición y comprobación del vídeo.
 
-El guion cronometrado se entrega por separado para la grabación y no forma
-parte del repositorio público.
+## Guion
+
+PENDIENTE: lo escriben los dos alumnos. El enunciado (7.3) pide que esté en
+este archivo, junto al enlace.
