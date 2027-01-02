@@ -456,9 +456,21 @@ Proyecto 02 · E054 · E048
 - **Alumno:** E054
 - **Herramienta:** Claude Code (Claude Opus 5.6), 2027-01-02
 - **Prompt (literal):**
-  > abre aqui mi docer del trabajo y las cosas q usaba y vamos a ir arreglando lo mio primero y luego lo de navarro
+  > abre aqui mi docker del trabajo y las cosas q usaba y vamos a ir arreglando lo mio primero y luego lo de navarro
 - **Código / acción recibida:** la IA desplegó `sql/40_busqueda.sql` de `main` en el contenedor del alumno, devolvió 4.800 filas de stock y 2.000 precios a los valores de `datos/generar.py`, ejecutó las pruebas, cambió los textos de `scripts/grafica_carga.py` y regeneró `F6-carga-buscar.txt` y `F6-usuarios-p95.svg`.
 - **Dónde se usó:** F6, evidencia E06 y ADR-004.
 - **Propósito:** medir la versión final con 1, 10, 25, 50 y 75 clientes, porque la evidencia anterior solo tenía 50 y la gráfica era de una versión antigua.
 - **Qué hace:** lanza cada nivel durante 30 s con un pool de 4 conexiones y después ejecuta `tests/ca3.sh` y `tests/ca4.sh`. La evidencia del 2026-12-11 se conserva en `F6-carga-buscar-2026-12-11.txt`.
 - **Evidencia de ejecución:** `docs/evidencias/F6/F6-carga-buscar.txt`: p95 de 15,7 / 58,5 / 456,6 / 645,1 / 674,7 ms; CA3 599,3 ms (no cumple); CA4 = 0 en 3.291 comprobaciones y 0 bloqueos de fila.
+
+## Entrada 35 · D.2 · formato del informe
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.6), 2027-01-02
+- **Prompt (literal):**
+  > vamos a cambiar el formato de la plantilla ya que me acabo de dar cuenta que no estoy usando la plantilla de la ucam
+- **Código / acción recibida:** diagrama `docs/informe/buscador-simplificado.svg` y paso del informe a la plantilla de la UCAM.
+- **Dónde se usó:** D.2, `docs/informe/`.
+- **Propósito:** dar al informe el formato de la universidad.
+- **Qué hace:** el diagrama resume los pasos de una búsqueda. La plantilla solo cambia el aspecto del informe.
+- **Evidencia de ejecución:** `docs/informe/informe.pdf`.
