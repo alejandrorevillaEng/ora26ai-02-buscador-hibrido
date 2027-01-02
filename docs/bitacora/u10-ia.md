@@ -474,3 +474,15 @@ Proyecto 02 · E054 · E048
 - **Propósito:** dar al informe el formato de la universidad.
 - **Qué hace:** el diagrama resume los pasos de una búsqueda. La plantilla solo cambia el aspecto del informe.
 - **Evidencia de ejecución:** `docs/informe/informe.pdf`.
+
+## Entrada 36 · Común · README, dependencias y pruebas de aceptación
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.6), 2027-01-02
+- **Prompt (literal):**
+  > ya esta fusionado ahora que
+- **Código / acción recibida:** cambios en `README.md`, `docs/arquitectura.md`, `docs/video.md`, `tests/ca1.sh`, `tests/ca2.sh` y `tests/ca6.sh`; `requirements.txt` nuevo; backup RMAN validado en `oraia-02`.
+- **Dónde se usó:** F3, F8 y parte común.
+- **Propósito:** que el proyecto se pueda instalar siguiendo el README y que las pruebas funcionen sin ajustes.
+- **Qué hace:** ahora las pruebas leen la configuración y usan el Python de su entorno. Además, `requirements.txt` lista las librerías con su versión exacta y el README da los pasos en orden para configurar, instalar, etc. El backup hace una copia nueva, leída entera para comprobar que se podría restaurar.
+- **Evidencia de ejecución:** CA1 99,75 %, CA2 0 %, CA6 +44,76; backup y validación en 124 s.
