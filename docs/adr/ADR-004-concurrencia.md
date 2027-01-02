@@ -91,7 +91,9 @@ Misma herramienta y mismas pruebas, con `BUSCAR_HIBRIDA` del PR #22: filtros fue
 - **Qué búsquedas cuestan (1 sesión, las 200 preguntas, la mejor de 3):** normales p50 4 ms, sinónimos 9 ms, **erratas 81 ms (p95 99 ms)**. Las 41 erratas son el 20 % de las preguntas, pero se llevan casi el 75 % de la CPU: son las que no tienen coincidencia exacta y pasan por fuzzy y por la rama semántica. La media es de 22 ms por búsqueda, y el presupuesto es de 8 ms.
 - **Siguiente paso (F5, ADR-003):** bajar el coste del camino de las erratas. `tests/ca3.sh` se repite después sin tocar la herramienta.
 
-## Medición final reproducible con pool de 4 (2026-12-11)
+## Medición con pool de 4 (2026-12-11)
+
+Evidencia conservada: `docs/evidencias/F6/F6-carga-buscar-2026-12-11.txt`.
 
 Se repitió CA3 sobre la búsqueda de F5 con **50 clientes**, **pool fijo de 4 conexiones** y **30 s**, generando la evidencia con scripts/evidencia.sh.
 
@@ -102,4 +104,23 @@ Se repitió CA3 sobre la búsqueda de F5 con **50 clientes**, **pool fijo de 4 c
 
 **Resultado:** CA3 **no cumple** el objetivo de p95 < 200 ms. CA4 sí cumple: **0 productos sin stock**, 1.797 comprobaciones AS OF SCN y 0 bloqueos. Oracle tiene cpu_count=2; el cuello de botella observado es la CPU de Oracle Free, no un bloqueo de filas.
 
-La cifra final válida para esta ejecución es 723,3 ms. Las cifras antiguas de 157–178 ms no se reproducen y no se usan como evidencia final.
+La cifra válida para esta ejecución es 723,3 ms. Las cifras antiguas de 157–178 ms no se reproducen y no se usan como evidencia final.
+
+## Medición final: barrido completo con pool de 4 (2027-01-02)
+
+Se repite todo con la búsqueda que está en `main` y el catálogo igual que lo crea `datos/generar.py`. Evidencia E06: `docs/evidencias/F6/F6-carga-buscar.txt` (30 s por nivel) y gráfica `F6-usuarios-p95.svg`. La latencia incluye la espera de una conexión libre del pool.
+
+| Clientes | p50 | p95 | Búsquedas/s | Errores | Bloqueos de fila |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 7,0 ms | 15,7 ms | 88,9 | 0 | 0 |
+| 10 | 27,3 ms | 58,5 ms | 246,1 | 0 | 0 |
+| 25 | 86,3 ms | 456,6 ms | 192,4 | 0 | 0 |
+| 50 | 197,8 ms | 645,1 ms | 189,3 | 0 | 0 |
+| 75 | 302,5 ms | 674,7 ms | 223,5 | 0 | 0 |
+| `tests/ca3.sh` (50) | 187,3 ms | **599,3 ms** | 214,8 | 0 | 0 |
+
+- **CA3 no cumple:** 599,3 ms frente a 200 ms. Repetido en el mismo barrido, el nivel de 50 dio 645,1 ms.
+- **Punto de rotura:** entre 10 y 25 clientes. Con 10 se cumple el objetivo (58,5 ms) y con 25 ya no (456,6 ms). Desde 10 clientes, las búsquedas por segundo ya no crecen (190–246) y la espera principal es `resmgr:cpu quantum`: Oracle Free usa como máximo 2 CPU.
+- **Por qué no basta:** 50 clientes sin pausa a unas 215 búsquedas/s suponen una espera media de 50 ÷ 215 ≈ 230 ms. Solo para que la media baje de 200 ms harían falta más de 250 búsquedas/s, y el p95 exige todavía más.
+- **CA4 = 0:** 3.291 búsquedas comprobadas `AS OF SCN` mientras el catálogo actualizaba 2.000 productos, con 0 bloqueos de fila, 0,99 MB de undo y ningún ORA-01555. El p95 de esa prueba no sirve para CA3, porque cada cliente dedica parte del tiempo a las comprobaciones y busca menos.
+- **Corrección propuesta:** bajar la CPU por búsqueda en las erratas, que eran las más caras en la medición por tipos del 2026-12-10, o usar una edición con más de 2 CPU. Después se repite `tests/ca3.sh`.

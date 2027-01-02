@@ -1,0 +1,21 @@
+== EVIDENCIA proyecto=02 alumno=E054 hora=2026-12-11T16:56:03Z origen=F6-carga-buscar
+== EVIDENCIA contenedor=ab26adbcf750 pdb=IAPDB dbid=177146872 arranque=2026-12-11T09:26:17 scn=7680949
+Could not reach the Hub (Cannot reach https://huggingface.co/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2: offline mode is enabled. To disable it, please unset the `HF_HUB_OFFLINE` environment variable.). Using cached commit hash for 'sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2'.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights:  56%|█████▋    | 112/199 [00:00<00:00, 1119.90it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 1737.80it/s]
+Embedding de la consulta (cliente Python, 1 sesión, 200 preguntas): p50 15.4 ms, p95 21.6 ms. Productos que devuelven las búsquedas: 855
+Modo buscar; pool de 4 conexiones; 30 s por nivel; conflicto con el catálogo: no
+sesiones búsquedas   p50 ms   p95 ms   máx ms  búsq/s bloq. fila errores  espera principal
+      50      5050    219.2    723.3   1703.1   168.3          0       0  resmgr:cpu quantum
+723.3
+Could not reach the Hub (Cannot reach https://huggingface.co/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2: offline mode is enabled. To disable it, please unset the `HF_HUB_OFFLINE` environment variable.). Using cached commit hash for 'sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2'.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 2308.92it/s]
+Embedding de la consulta (cliente Python, 1 sesión, 200 preguntas): p50 22.9 ms, p95 114.1 ms. Productos que devuelven las búsquedas: 855
+Modo buscar; una conexión por cliente; 30 s por nivel; conflicto con el catálogo: sí
+sesiones búsquedas   p50 ms   p95 ms   máx ms  búsq/s bloq. fila errores  espera principal
+      50      3000     22.3    228.7   2068.8   100.0          0       0  resmgr:cpu quantum
+  Duración real del nivel: 30 s (se espera a que el catálogo acabe)
+  Catálogo: 10 lotes de 200 en 4.3 s, 1000 productos dejados sin stock ; esperas del catálogo por bloqueo (máx. a la vez): 0
+  Undo generado: 0.99 MB; ORA-01555 (snapshot too old) nuevos: 0
+  CA4: 1797 búsquedas con talla comprobadas AS OF SCN; productos sin stock devueltos: 0
+  Catálogo restaurado a sus valores originales
+0

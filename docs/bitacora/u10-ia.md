@@ -450,3 +450,15 @@ Proyecto 02 · E054 · E048
 - **Proposito:** conservar los resultados reales y cerrar F9 transparentemente, diferenciando la medición de `oraia-02-prueba` de la medición previa de `oraia-02`.
 - **Que hace:** registra CA1, CA2, CA4, CA5 y CA6 como PASS; registra CA3 como no conforme con `3327,9 ms` frente al objetivo `<200 ms`; conserva además la medición previa de `767,1 ms` de `oraia-02`; no genera E09 al no existir `6 PASS`.
 - **Evidencia de ejecucion:** verificación del entorno `22 PASS`; pruebas de acceso `20 PASS`; CA1 `99,75 %`; CA2 `0 %`; CA4 `0 filas`; CA5 RTO `3,09 min` por reconstrucción y `0,83 min` por Flashback, con recall `99,75`; CA6 mejora de `44,76` puntos; CA3 `3327,9 ms`, con espera principal `resmgr:cpu quantum`; 50 sesiones, pool de 4, throughput `30,3 búsquedas/s`, errores `0`, bloqueos de fila `0`, máximo `4043,6 ms`, conflicto con catálogo: no.
+
+## Entrada 34 · F6 · barrido final de carga y gráfica
+
+- **Alumno:** E054
+- **Herramienta:** Claude Code (Claude Opus 5.6), 2027-01-02
+- **Prompt (literal):**
+  > abre aqui mi docer del trabajo y las cosas q usaba y vamos a ir arreglando lo mio primero y luego lo de navarro
+- **Código / acción recibida:** la IA desplegó `sql/40_busqueda.sql` de `main` en el contenedor del alumno, devolvió 4.800 filas de stock y 2.000 precios a los valores de `datos/generar.py`, ejecutó las pruebas, cambió los textos de `scripts/grafica_carga.py` y regeneró `F6-carga-buscar.txt` y `F6-usuarios-p95.svg`.
+- **Dónde se usó:** F6, evidencia E06 y ADR-004.
+- **Propósito:** medir la versión final con 1, 10, 25, 50 y 75 clientes, porque la evidencia anterior solo tenía 50 y la gráfica era de una versión antigua.
+- **Qué hace:** lanza cada nivel durante 30 s con un pool de 4 conexiones y después ejecuta `tests/ca3.sh` y `tests/ca4.sh`. La evidencia del 2026-12-11 se conserva en `F6-carga-buscar-2026-12-11.txt`.
+- **Evidencia de ejecución:** `docs/evidencias/F6/F6-carga-buscar.txt`: p95 de 15,7 / 58,5 / 456,6 / 645,1 / 674,7 ms; CA3 599,3 ms (no cumple); CA4 = 0 en 3.291 comprobaciones y 0 bloqueos de fila.
