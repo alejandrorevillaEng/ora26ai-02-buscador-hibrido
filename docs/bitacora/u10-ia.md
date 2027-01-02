@@ -511,3 +511,15 @@ Proyecto 02 · E054 · E048
 - **Propósito:** comprobar las pruebas entregadas antes de la revisión y alinear el runbook con la decisión vigente de generar E09 aunque CA3 no cumpla.
 - **Qué hace:** las pruebas localizaron `~/.venv-abd` sin indicar `PYTHON` y devolvieron CA1 `99,75 %`, CA2 `0,00 %` y CA6 `44,76` puntos.
 - **Evidencia de ejecución:** salida temporal `/tmp/pr31-ca1.txt`, `/tmp/pr31-ca2.txt` y `/tmp/pr31-ca6.txt`; cambios en `docs/runbook-f9.md`.
+
+## Entrada 39 · F4 · comparación de variantes
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2027-01-02
+- **Prompt (literal):**
+  > Compara las tres variantes con las 200 preguntas: solo léxica, solo semántica e híbrida. Saca el recall total, el de normales, erratas y sinónimos, y el % sin resultados. Lista todos los fallos de la híbrida (son 5 productos de 1.990) y explica por qué falla cada uno, mirando qué devolvió. Guarda la salida en docs/evidencias/F4/F4-variantes.txt con scripts/evidencia.sh. No borres F4-ia.txt. Comprueba que la híbrida da lo mismo que CA1 (99,75 %). Actualiza el ADR-002 con esas cifras y con lo que hace el código: hasta 200 candidatos léxicos y 20 semánticos.
+- **Código / acción recibida:** se creó `datos/evaluar_variantes.py`; se ejecutaron las variantes léxica, semántica e híbrida sobre `tests/preguntas.csv` en `oraia-02-prueba`; se generó `docs/evidencias/F4/F4-variantes.txt` mediante `scripts/evidencia.sh`; se actualizó ADR-002.
+- **Dónde se usó:** F4, calidad de búsqueda y comparación reproducible.
+- **Propósito:** separar el aporte de Oracle Text, HNSW y RRF y comprobar la equivalencia de la híbrida con CA1.
+- **Qué hace:** compara `1985/1990` en la híbrida (`99,75 %`), lista los cinco productos beige devueltos para la errata de pantalón azul y documenta que la rama léxica obtiene hasta 200 candidatos y la semántica hasta 20.
+- **Evidencia de ejecución:** `docs/evidencias/F4/F4-variantes.txt`; no se modifica `docs/evidencias/F4/F4-ia.txt`.

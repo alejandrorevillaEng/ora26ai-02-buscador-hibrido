@@ -19,7 +19,7 @@ El catálogo contiene 80.000 productos y el buscador debe resolver coincidencias
 - El texto del producto será `nombre || ' ' || descripcion`.
 - Se usará `paraphrase-multilingual-MiniLM-L12-v2`, con salida de 384 dimensiones y tipo `FLOAT32`, compatible con `PRODUCTOS_VEC (VECTOR(384, FLOAT32))`.
 - La pregunta se vectorizará con el mismo modelo.
-- La búsqueda léxica usará Oracle Text `CONTEXT` y `fuzzy`; ambas ramas producirán como máximo 50 candidatos.
+- La búsqueda léxica usará Oracle Text `CONTEXT` y `fuzzy`, con hasta 200 candidatos léxicos; la rama semántica usará HNSW con hasta 20 candidatos semánticos antes de la fusión.
 - La fusión se hará en Oracle con Reciprocal Rank Fusion equilibrado:
   `SUM(1 / (60 + puesto))`.
 - La columna de origen indicará `lexico`, `semantico` o `ambos` según la pertenencia de cada producto a las listas.
@@ -52,3 +52,27 @@ El catálogo contiene 80.000 productos y el buscador debe resolver coincidencias
 - Se medirán recall@10, porcentaje sin resultados, origen de cada resultado y CA6.
 - F4/F5 compararán filtros posteriores con la estrategia de sobrecaptura en casos normales, límite y trampa.
 - `aceptacion.sh` comprobará CA1, CA2, CA4 y CA6.
+
+## Medición F4 de variantes (2027-01-02)
+
+La evidencia reproducible de las tres variantes sobre las 200 preguntas está en
+`docs/evidencias/F4/F4-variantes.txt`. El denominador de recall es `1990`
+productos objetivo (`199` preguntas no trampa por 10 posiciones); la trampa no
+aporta objetivos.
+
+| Variante | Recall total | Normales | Erratas | Sinónimos | Sin resultados |
+|---|---:|---:|---:|---:|---:|
+| Solo léxica | 81,31 % (`1618/1990`) | 100,00 % | 100,00 % | 9,27 % | 1,00 % (`2/200`) |
+| Solo semántica | 57,84 % (`1151/1990`) | 62,41 % | 97,56 % | 6,59 % | 0,00 % |
+| Híbrida | 99,75 % (`1985/1990`) | 100,00 % | 98,78 % | 100,00 % | 0,00 % |
+
+La híbrida coincide con CA1: `1985/1990 = 99,75 %`. Sus cinco fallos son
+productos `7146`, `7594`, `72426`, `3306` y `6378`, todos devueltos en la
+consulta errata `pantalon vaquro azl` con talla `M`. Los cinco son pantalones
+beige, no azules; la rama fuzzy recuperó la categoría correcta pero admitió
+falsos positivos de color, que desplazaron cinco pantalones azules relevantes.
+La evidencia lista la descripción y el top-10 devuelto para cada uno.
+
+La comparación refleja el código desplegado: la rama léxica obtiene hasta 200
+candidatos con Oracle Text y la rama semántica obtiene hasta 20 vecinos HNSW;
+después se aplican los filtros de talla y stock y la híbrida fusiona con RRF.
