@@ -61,13 +61,21 @@ def main() -> None:
     parser.add_argument("--modelo", default=MODEL_NAME)
     parser.add_argument("--usuario", default="sys")
     parser.add_argument("--variable-password", default="ORACLE_PWD")
+    parser.add_argument("--cliente", type=int, help="cliente_id para registrar esta búsqueda")
     args = parser.parse_args()
 
     modelo = cargar_modelo(args.modelo)
     embedding = generar_embedding(modelo, args.texto)
     connection = conectar(args.usuario, args.variable_password)
     try:
-        print(json.dumps(buscar(connection, args.texto, args.talla, embedding), default=str, ensure_ascii=True))
+        resultados = buscar(connection, args.texto, args.talla, embedding)
+        if args.cliente is not None:
+            connection.cursor().callproc(
+                "BRISA_OWNER.BUSCADOR_API.REGISTRAR_BUSQUEDA",
+                [args.cliente, args.texto, args.talla, len(resultados)],
+            )
+            connection.commit()
+        print(json.dumps(resultados, default=str, ensure_ascii=True))
     finally:
         connection.close()
 

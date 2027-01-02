@@ -535,3 +535,15 @@ Proyecto 02 · E054 · E048
 - **Propósito:** medir la variante semántica con HNSW real y atribuir correctamente los cinco falsos positivos de la híbrida.
 - **Qué hace:** mantiene `99,75 %` híbrido y muestra que los cinco productos beige tienen origen `semantico`; `azl` encuentra azul, `vaquro` se descarta y RRF incorpora vecinos semánticos beige.
 - **Evidencia de ejecución:** `docs/evidencias/F4/F4-variantes.txt`, con control de `IX_PRODUCTOS_HNSW` en estado `VALID` y `80000` embeddings.
+
+## Entrada 41 · RF4 · registro opcional de búsquedas
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2027-01-02
+- **Prompt (literal):**
+  > En `datos/buscar.py`, añade a `main()` la opción `--cliente`. Si se pone, después de buscar llama a `BUSCADOR_API.REGISTRAR_BUSQUEDA` con el cliente, el texto, la talla y el número de resultados. Pruébalo con `brisa_app` con una búsqueda normal y otra sin resultados, y guarda la vista `V_BUSQUEDAS_AGREGADAS` con `scripts/evidencia.sh`.
+- **Código / acción recibida:** se añadió `--cliente` a `datos/buscar.py`; el registro se ejecuta solo desde `main()` y confirma la transacción, sin modificar `buscar()`.
+- **Dónde se usó:** RF4, dentro de F4.
+- **Propósito:** registrar búsquedas reales de la aplicación sin contaminar las pruebas de carga que llaman directamente a `buscar()`.
+- **Qué hace:** con `brisa_app` y `cliente_id=1` se probó `camiseta` talla `M` y `camiseta` talla inexistente `XXL`; la vista agregada devuelve `veces=2` y `veces_sin_resultados=1`.
+- **Evidencia de ejecución:** `docs/evidencias/F4/F4-rf4.txt`; no contiene contraseñas.

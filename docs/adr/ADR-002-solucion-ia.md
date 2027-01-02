@@ -39,7 +39,7 @@ El catálogo contiene 80.000 productos y el buscador debe resolver coincidencias
 
 ## Consecuencias
 
-- + La descripción aporta contexto semántico para sinónimos y búsquedas vagas.
+- + La descripción aporta contexto semántico para búsquedas vagas; la expansión de sinónimos la resuelve la tabla `SINONIMOS`.
 - + HNSW y 384 dimensiones mantienen el diseño previsto y permiten medir recall y latencia de forma reproducible.
 - + RRF no necesita calibrar escalas incompatibles entre Oracle Text y distancia vectorial.
 - - Los embeddings requieren generar y almacenar unos 123 MB más el índice HNSW.
@@ -82,3 +82,11 @@ tabla `SINONIMOS` explica la mejora en sinónimos (`9,27 %` léxica,
 aplica fuzzy solo a palabras desconocidas, devuelve léxica directamente si hay
 resultados reconocidos y, en otro caso, filtra hasta 50 candidatos léxicos y
 20 vecinos HNSW antes de fusionar con RRF.
+
+## RF4 · registro de búsquedas
+
+`datos/buscar.py` registra solo cuando `main()` recibe `--cliente`; la función
+reutilizable `buscar()` no registra para no contaminar las pruebas de carga.
+La evidencia `docs/evidencias/F4/F4-rf4.txt` muestra una búsqueda con
+resultados y otra sin resultados, ambas con `cliente_id=1`, reflejadas en
+`V_BUSQUEDAS_AGREGADAS` como `veces=2` y `veces_sin_resultados=1`.
