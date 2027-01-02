@@ -52,5 +52,7 @@ La comparación controlada de los cuatro pasos en `oraia-02-prueba` queda en
 p95 caliente, `3.529` lecturas lógicas por búsqueda y `99,75 %` de recall@10.
 Esta medición aislada no cierra CA3, que depende de la carga concurrente de F6.
 Todos los pasos usaron la misma consulta, talla, calentamiento, número de
-muestras y contenedor, conservando el plan real con
-`DBMS_XPLAN.DISPLAY_CURSOR(..., 'ALLSTATS LAST')`.
+muestras y contenedor. Se conservaron los planes con
+`DBMS_XPLAN.DISPLAY_CURSOR(..., 'ALLSTATS LAST')`; los planes de los pasos 1 y
+3 incluyen la advertencia de Oracle `basic plan statistics not available`, por
+lo que sus filas, buffers y tiempos no se interpretan como estadísticas reales.
