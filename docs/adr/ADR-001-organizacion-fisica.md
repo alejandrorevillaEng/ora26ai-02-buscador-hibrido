@@ -48,6 +48,7 @@ Los máximos suman **950 MB**, así que la propia base impide pasar del límite 
 - − Con un máximo ajustado, un tablespace lleno da ORA-01653/ORA-01688 y la carga falla. Se acepta: antes salta la alerta del 80 %, y ampliar el máximo es una decisión consciente que hay que justificar frente al límite de 1 GB. (Revisión de E048 en el PR #13: la primera versión sumaba 1,5 GB.)
 - − 256 MB de Vector Pool salen de una SGA pequeña (2 GB de RAM en total). Se comprobará en F5 que no empeora la caché de bloques.
 - − Hay que dar privilegios a cada rol a mano (más trabajo en F7).
+- − El índice de Oracle Text y la parte en disco del índice vectorial han quedado en `BRISA_DATOS`, no en `BRISA_IA`, porque `sql/30_ia.sql` no indica tablespace. Los vectores sí están en `BRISA_IA`. No se mueven: `BRISA_DATOS` usa 103 de 400 MB, y recrear los índices obligaría a repetir las pruebas.
 
 ## Cómo se comprueba
 
