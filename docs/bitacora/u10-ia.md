@@ -474,3 +474,27 @@ Proyecto 02 · E054 · E048
 - **Propósito:** dar al informe el formato de la universidad.
 - **Qué hace:** el diagrama resume los pasos de una búsqueda. La plantilla solo cambia el aspecto del informe.
 - **Evidencia de ejecución:** `docs/informe/informe.pdf`.
+
+## Entrada 36 · F5 · comparación controlada antes/después
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2027-01-02
+- **Prompt (literal):**
+  > Continue if you have next steps, or stop and ask for clarification if you are unsure how to proceed.
+- **Código / acción recibida:** se creó `datos/medir_f5.py`; se desplegó `sql/40_busqueda.sql` desde `f8eccfe`, `ecf06f6`, `a1bf7b1` y `f3c70ea` en `oraia-02-prueba`; se ejecutaron 5 calentamientos, 100 mediciones calientes, 100 mediciones frías tras `ALTER SYSTEM FLUSH BUFFER_CACHE`, el plan real con `DBMS_XPLAN` y `datos/evaluar.py`.
+- **Dónde se usó:** F5, rama `f5-antes-despues`, evidencia de rendimiento y ADR-003.
+- **Propósito:** comparar antes/después sin inventar cifras y comprobar que la reducción de latencia no degrada la calidad.
+- **Qué hace:** registra p50/p95 caliente y frío, lecturas lógicas, SQL_ID/plan, recall@10 y pasos de réplica en `docs/evidencias/F5/F5-rendimiento.txt`. El paso final queda en `82,383 ms` p95 caliente, `3.529` lecturas lógicas por búsqueda y `99,75 %` de recall@10.
+- **Evidencia de ejecución:** `docs/evidencias/F5/F5-rendimiento.txt`, `datos/medir_f5.py` y resultados temporales `/home/navarro/f5-paso0.txt` a `/home/navarro/f5-paso3.txt`.
+
+## Entrada 37 · F9 · revisión del PR de entrega y decisión E09
+
+- **Alumno:** E048
+- **Herramienta:** OpenCode (GPT-5.6-Luna), 2027-01-02
+- **Prompt (literal):**
+  > Te he puesto de revisor en un PR con el README, el requirements.txt y las pruebas CA1, CA2 y CA6, que ahora encuentran solas el Python. Las pruebas son tuyas, así que míralas y lánzalas en tu contenedor antes de aprobar. Además, el runbook de F9 sigue diciendo que E09 no se genera. Eso lo tienes que cambiar tú. puedes hacerlo? otra cosa, le digo algo a alejandro? me ha dicho que cuando terminase le mandase algo para que se lo mandase a su IA
+- **Código / acción recibida:** revisión del PR #31; ejecución de `tests/ca1.sh`, `tests/ca2.sh` y `tests/ca6.sh` desde un worktree temporal del PR contra `oraia-02-prueba`; actualización de `docs/runbook-f9.md` para generar E09 con `5 PASS`, documentando CA3 como no conforme.
+- **Dónde se usó:** PR #31, F9 y aceptación.
+- **Propósito:** comprobar las pruebas entregadas antes de la revisión y alinear el runbook con la decisión vigente de generar E09 aunque CA3 no cumpla.
+- **Qué hace:** las pruebas localizaron `~/.venv-abd` sin indicar `PYTHON` y devolvieron CA1 `99,75 %`, CA2 `0,00 %` y CA6 `44,76` puntos.
+- **Evidencia de ejecución:** salida temporal `/tmp/pr31-ca1.txt`, `/tmp/pr31-ca2.txt` y `/tmp/pr31-ca6.txt`; cambios en `docs/runbook-f9.md`.

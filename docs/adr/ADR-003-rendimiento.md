@@ -44,3 +44,13 @@ El buscador debe responder en menos de 200 ms en p95 con 50 búsquedas simultán
 - Se revisarán `DBMS_XPLAN`, p50/p95, CPU y lecturas lógicas.
 - Se compararon `TARGET ACCURACY` 90/95/99 con `200/200` vecinos coincidentes; la configuración final queda en `95` y CA1 se conserva en `99,75 %`.
 - `aceptacion.sh` comprobará CA1 y CA3.
+
+## Medición F5 antes/después (2027-01-02)
+
+La comparación controlada de los cuatro pasos en `oraia-02-prueba` queda en
+`docs/evidencias/F5/F5-rendimiento.txt`. El paso final registra `82,383 ms` de
+p95 caliente, `3.529` lecturas lógicas por búsqueda y `99,75 %` de recall@10.
+Esta medición aislada no cierra CA3, que depende de la carga concurrente de F6.
+Todos los pasos usaron la misma consulta, talla, calentamiento, número de
+muestras y contenedor, conservando el plan real con
+`DBMS_XPLAN.DISPLAY_CURSOR(..., 'ALLSTATS LAST')`.
